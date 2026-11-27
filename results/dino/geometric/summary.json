@@ -1,0 +1,316 @@
+{
+ "features": "gpu_fast",
+ "n": 416,
+ "folds": 5,
+ "l2": 0.1,
+ "models": {
+  "always advance": {
+   "features": null,
+   "validation": {
+    "n": 352,
+    "overall_accuracy": 0.5625,
+    "advance_accuracy": 1.0,
+    "retract_accuracy": 0.0,
+    "balanced_accuracy": 0.5,
+    "auroc": 0.5,
+    "always_advance_accuracy": 0.5625
+   },
+   "test": {
+    "n": 416,
+    "overall_accuracy": 0.6225961538461539,
+    "advance_accuracy": 1.0,
+    "retract_accuracy": 0.0,
+    "balanced_accuracy": 0.5,
+    "auroc": 0.5,
+    "always_advance_accuracy": 0.6225961538461539
+   },
+   "test_auroc_ci95": [
+    0.5,
+    0.5
+   ]
+  },
+  "no image: target position + depth change": {
+   "features": [
+    "goal_x",
+    "goal_y",
+    "goal_r",
+    "push"
+   ],
+   "validation": {
+    "n": 352,
+    "overall_accuracy": 0.5710227272727273,
+    "advance_accuracy": 0.9696969696969697,
+    "retract_accuracy": 0.058441558441558406,
+    "balanced_accuracy": 0.5140692640692641,
+    "auroc": 0.5787911583366129,
+    "always_advance_accuracy": 0.5625
+   },
+   "test": {
+    "n": 416,
+    "overall_accuracy": 0.6129807692307693,
+    "advance_accuracy": 0.9420849420849421,
+    "retract_accuracy": 0.07006369426751591,
+    "balanced_accuracy": 0.506074318176229,
+    "auroc": 0.5504143816245727,
+    "always_advance_accuracy": 0.6225961538461539
+   },
+   "test_auroc_ci95": [
+    0.4930501067603078,
+    0.6082102479814834
+   ]
+  },
+  "tip-to-target distance": {
+   "features": [
+    "d6"
+   ],
+   "validation": {
+    "n": 352,
+    "overall_accuracy": 0.5625,
+    "advance_accuracy": 0.8434343434343434,
+    "retract_accuracy": 0.2012987012987013,
+    "balanced_accuracy": 0.5223665223665224,
+    "auroc": 0.6230814639905549,
+    "always_advance_accuracy": 0.5625
+   },
+   "test": {
+    "n": 416,
+    "overall_accuracy": 0.6418269230769231,
+    "advance_accuracy": 0.8803088803088803,
+    "retract_accuracy": 0.24840764331210186,
+    "balanced_accuracy": 0.5643582618104911,
+    "auroc": 0.6266138750215183,
+    "always_advance_accuracy": 0.6225961538461539
+   },
+   "test_auroc_ci95": [
+    0.570249050289012,
+    0.6801634238867647
+   ]
+  },
+  "forward/backward cosine alone": {
+   "features": [
+    "c60"
+   ],
+   "validation": {
+    "n": 352,
+    "overall_accuracy": 0.6505681818181818,
+    "advance_accuracy": 0.8585858585858586,
+    "retract_accuracy": 0.3831168831168831,
+    "balanced_accuracy": 0.6208513708513708,
+    "auroc": 0.7301259346713892,
+    "always_advance_accuracy": 0.5625
+   },
+   "test": {
+    "n": 416,
+    "overall_accuracy": 0.6995192307692307,
+    "advance_accuracy": 0.8687258687258688,
+    "retract_accuracy": 0.42038216560509556,
+    "balanced_accuracy": 0.6445540171654822,
+    "auroc": 0.7159825885940536,
+    "always_advance_accuracy": 0.6225961538461539
+   },
+   "test_auroc_ci95": [
+    0.6636816000236687,
+    0.7662738218333275
+   ]
+  },
+  "1 frame (f6 + target)": {
+   "features": [
+    "d6",
+    "c30",
+    "c60",
+    "c100",
+    "s60",
+    "cgoal",
+    "geod",
+    "detour"
+   ],
+   "validation": {
+    "n": 352,
+    "overall_accuracy": 0.6903409090909091,
+    "advance_accuracy": 0.8383838383838383,
+    "retract_accuracy": 0.5,
+    "balanced_accuracy": 0.6691919191919191,
+    "auroc": 0.7611832611832612,
+    "always_advance_accuracy": 0.5625
+   },
+   "test": {
+    "n": 416,
+    "overall_accuracy": 0.6971153846153846,
+    "advance_accuracy": 0.7953667953667953,
+    "retract_accuracy": 0.535031847133758,
+    "balanced_accuracy": 0.6651993212502767,
+    "auroc": 0.7599045815606326,
+    "always_advance_accuracy": 0.6225961538461539
+   },
+   "test_auroc_ci95": [
+    0.7118116296339319,
+    0.8043979757950036
+   ]
+  },
+  "2 frames (f6 + f1)": {
+   "features": [
+    "d6",
+    "c30",
+    "c60",
+    "c100",
+    "s60",
+    "cgoal",
+    "geod",
+    "detour",
+    "geod_prog",
+    "eu",
+    "push"
+   ],
+   "validation": {
+    "n": 352,
+    "overall_accuracy": 0.6789772727272727,
+    "advance_accuracy": 0.8131313131313131,
+    "retract_accuracy": 0.5064935064935066,
+    "balanced_accuracy": 0.6598124098124099,
+    "auroc": 0.7796471205562114,
+    "always_advance_accuracy": 0.5625
+   },
+   "test": {
+    "n": 416,
+    "overall_accuracy": 0.7283653846153846,
+    "advance_accuracy": 0.8262548262548263,
+    "retract_accuracy": 0.5668789808917197,
+    "balanced_accuracy": 0.696566903573273,
+    "auroc": 0.7686102845338514,
+    "always_advance_accuracy": 0.6225961538461539
+   },
+   "test_auroc_ci95": [
+    0.7203171286593698,
+    0.81398100244182
+   ]
+  },
+  "6 frames": {
+   "features": [
+    "d6",
+    "c30",
+    "c60",
+    "c100",
+    "s60",
+    "cgoal",
+    "geod",
+    "detour",
+    "geod_prog",
+    "eu",
+    "push",
+    "m60",
+    "n_prev_on_path",
+    "backtrack"
+   ],
+   "validation": {
+    "n": 352,
+    "overall_accuracy": 0.7102272727272727,
+    "advance_accuracy": 0.8232323232323232,
+    "retract_accuracy": 0.564935064935065,
+    "balanced_accuracy": 0.6940836940836941,
+    "auroc": 0.7803686212777122,
+    "always_advance_accuracy": 0.5625
+   },
+   "test": {
+    "n": 416,
+    "overall_accuracy": 0.7283653846153846,
+    "advance_accuracy": 0.8185328185328186,
+    "retract_accuracy": 0.5796178343949044,
+    "balanced_accuracy": 0.6990753264638615,
+    "auroc": 0.771561370287485,
+    "always_advance_accuracy": 0.6225961538461539
+   },
+   "test_auroc_ci95": [
+    0.7241411710068699,
+    0.8174413885556117
+   ]
+  }
+ },
+ "checks": {
+  "model": "2 frames (f6 + f1)",
+  "per_fold_test": [
+   {
+    "fold": 0,
+    "n": 69,
+    "auroc": 0.8228980322003577,
+    "accuracy": 0.7681159420289855,
+    "always_advance": 0.6231884057971014
+   },
+   {
+    "fold": 1,
+    "n": 72,
+    "auroc": 0.6632572777340676,
+    "accuracy": 0.5972222222222222,
+    "always_advance": 0.5694444444444444
+   },
+   {
+    "fold": 2,
+    "n": 71,
+    "auroc": 0.7878787878787878,
+    "accuracy": 0.7323943661971831,
+    "always_advance": 0.6197183098591549
+   },
+   {
+    "fold": 3,
+    "n": 81,
+    "auroc": 0.8038709677419354,
+    "accuracy": 0.7654320987654321,
+    "always_advance": 0.6172839506172839
+   },
+   {
+    "fold": 4,
+    "n": 123,
+    "auroc": 0.7607289829512052,
+    "accuracy": 0.7560975609756098,
+    "always_advance": 0.6585365853658537
+   }
+  ],
+  "accuracy_minus_always_advance_ci95": [
+   0.05288461538461542,
+   0.1610576923076923
+  ],
+  "label_permutation_null_auroc": {
+   "mean": 0.4840515948159261,
+   "max": 0.573764847650198,
+   "repeats": 200
+  },
+  "same_episode_pairs": {
+   "pairs": 376,
+   "ranked_right": 0.7180851063829787
+  }
+ },
+ "locator_validation": {
+  "n": 65,
+  "median_px": 4.9554439261045164,
+  "within_20px": 0.8769230769230769,
+  "f6_median_px": 4.36389715539358,
+  "f6_within_20px": 0.9714285714285714,
+  "f1_median_px": 6.491906567207341,
+  "f1_within_20px": 0.7666666666666667,
+  "training_tips": 116
+ },
+ "latency": {
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "precision": "FP32, TF32 disabled",
+  "backbone_parameters": 21923712,
+  "head_parameters_each": 295297,
+  "locator_1_frames_ms": 19.392601505387574,
+  "locator_2_frames_ms": 31.15142701426521,
+  "locator_6_frames_ms": 80.10333147831261,
+  "heading_ms": 2.5878730521071702,
+  "trace_features_ms": 0.644411047687754,
+  "roadmap_mask_ms": 86.92663750844076,
+  "roadmap_mask_cpu_ms": 2704.4001939939335,
+  "roadmap_search_ms": 45.75134749757126,
+  "decisions": 416,
+  "roadmaps": 183,
+  "per_decision_1_frames_ms": 22.6248856051825,
+  "amortised_1_frames_ms": 80.99044150926952,
+  "new_roadmap_1_frames_ms": 155.30287061119452,
+  "per_decision_2_frames_ms": 34.383711114060134,
+  "amortised_2_frames_ms": 92.74926701814715,
+  "new_roadmap_2_frames_ms": 167.06169612007216,
+  "per_decision_6_frames_ms": 83.33561557810754,
+  "amortised_6_frames_ms": 141.70117148219455,
+  "new_roadmap_6_frames_ms": 216.01360058411956
+ }
+}
