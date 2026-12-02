@@ -608,6 +608,84 @@ Still open after those: look at on-path retracts on the node to see what the exp
 to; features and a crop model for them; protocol latency on the 40 GB card; move the
 `tiptool` scripts into the repo.
 
+### Dec 2: error triage and cheap improvements (nothing adopted)
+
+Rule fixed before running: adopt a change only if pooled validation AUROC rises by at least
+0.01 over the committed 2-frame model (val 0.780, test 0.769, 72.8%). Scripts are
+`improve.py`, `improve2.py`, `improve3.py`, `improve4.py`, `triage2.py` and `audit3.py` in
+`$PSCRATCH/finalproject/tiptool/`. Recomputed features match the saved ones exactly.
+
+| Change to the 2-frame model | Val AUROC | Test AUROC | Accuracy | Adopted |
+|---|---:|---:|---:|---|
+| none (committed) | 0.780 | 0.769 | 72.8% | |
+| + last depth step, last two steps | 0.780-0.781 | 0.768-0.769 | 72.8-73.1% | no |
+| + share of steps advancing / retracting, reversals | 0.785 | 0.771 | 73.3% | no |
+| + all seven depth-history features | 0.781 | 0.765 | 74.0% | no |
+| + push speeds (mean, last, peak), frame timing | 0.779-0.784 | 0.764-0.769 | 72.8-73.1% | no |
+| + pushed-but-not-progressing ("slip") | 0.780 | 0.765 | 72.1% | no |
+| target snapped onto the nearest vessel pixel (45 / 150 px / always) | 0.777-0.778 | 0.768 | 72.8% | no |
+| off-vessel cost 3 / 10 / 100 instead of 30 | 0.773 / 0.787 / 0.783 | 0.748 / 0.769 / 0.769 | 72.1 / 72.6 / 70.7% | no |
+| + route cosine at a second cost, or mean / max over four costs | 0.779-0.785 | 0.768-0.772 | 72.4-73.6% | no |
+| + tip-to-mask, target-to-mask, path-off-mask distances | 0.774 | 0.766 | 71.9% | no |
+| + locator confidence (f6, f1) | 0.764 | 0.760 | 73.3% | no |
+| + cosine squared, cosine x log distance, target-ahead-but-route-back term | 0.777-0.780 | 0.768 | 71.9-73.1% | no |
+| + log distances | 0.784 | 0.772 | 72.4% | no |
+| decision threshold picked on each fold's validation group | | | 70.4% | no |
+
+Depth history carries nothing by itself (depth-only model: val 0.568, test 0.538). The
+reason is a property of the data: the wire was being pushed in during the last step of 414
+of the 416 histories. Every decision is "keep advancing or reverse", so recent motion cannot
+tell the two classes apart.
+
+More training cases would not help this model. Test AUROC with 25 / 50 / 75 / 100% of each
+train group: 0.745 / 0.760 / 0.765 / 0.769. Fitting on train plus validation: 0.763.
+
+Where the 113 errors are (pooled test predictions; used for diagnosis only, no feature was
+built from it):
+
+| Group | Cases | Retracts | Missed retracts | Advances | Missed advances |
+|---|---:|---:|---:|---:|---:|
+| route starts forward along the wire (cosine > 0.5) | 253 | 58 | 53 | 195 | 6 |
+| route sideways | 81 | 46 | 13 | 35 | 16 |
+| route starts backward (cosine < -0.5) | 82 | 53 | 2 | 29 | 23 |
+| f6 tip confidence below 0.8 (overlaps the rows above) | 62 | 28 | 15 | 34 | 14 |
+
+- 53 of the 68 missed retracts have a forward route. With a confident tip on the mask as
+  well, 38 of 41 retracts are missed. Nothing computed from the images or the depth trace
+  separates these retracts from the 195 advances (best single feature inside the group:
+  heading-to-target cosine, AUROC 0.67, already in the model).
+- 23 of the 45 missed advances have a backward route. Inside that group the advances have
+  the target more nearly straight ahead (median cosine 0.75 against 0.46) and a larger
+  detour ratio (1.86 against 1.49), which points at gaps in the vessel mask ahead of the
+  wire. Changing the off-vessel cost did not fix it.
+- Low tip confidence in f6 doubles the error rate (47% against 24%). A physical check
+  (the tip cannot move further than the wire was fed) is not usable to repair tips: some
+  step breaks it in 258 of 416 cases, so vessel motion dominates it.
+- A heading is found in every case, and the fast and skimage heading filters agree
+  (cosine correlation 0.99), so a learned heading is no longer a priority.
+
+Leakage re-check on the committed model (`audit3.py`), all clean:
+
+- Folds: test groups cover each case once; no episode is shared between train, validation
+  and test in any fold.
+- Images: no roadmap or frame is shared between episodes, by path or by file content
+  (183 roadmaps, 2466 frames); no test image appears in the same fold's train group.
+- Timing: the six frames are in time order and end at the decision; the roadmap frame is
+  earlier than the decision frame in every case (median 8.3 s earlier).
+- Inputs: the features read the clean images, the target position and the depth trace only.
+  Roadmap and target alone score 0.56 on test; tip positions and locator confidence alone
+  score 0.51.
+- Labels shuffled inside each episode, model scores fixed: AUROC 0.60 on average (97.5th
+  percentile 0.64) against the real 0.77, so the model separates decisions within a
+  procedure and does not only rank procedures.
+
+Sampling structure of the dataset: case metadata that is not a task input (position in the
+episode, time since the previous sampled decision of the same recording) predicts the label
+strongly. The model does not read it, and its AUROC holds inside each stratum (first
+decisions 0.74, later decisions after a short gap 0.93, after a long gap 0.72). Any model
+that sees timestamps or case order has to be compared against a metadata-only baseline.
+Question for Jamal: how were decision points chosen?
+
 ## Open questions
 
 - Project brief (Nov 8): data is an expert driving a CorPath GRX robot on a Mentice patient
