@@ -114,3 +114,23 @@ found. Failure/abstention thresholds require validation before downstream use.
 Pure-Python split tests and syntax checks run locally. PyTorch/timm runtime tests
 must be run with `tip_localization.smoke` in the cluster environment. No training
 results or accuracy claims are available yet.
+
+## Diagnose a poor pilot
+
+Before changing architecture or training more folds, measure unaugmented training
+localization and inspect native-coordinate overlays. This evaluates the saved
+best checkpoint (not the final epoch) on its original train and validation lists.
+It checks input hashes and does not load any extra cases.
+
+```bash
+srun --ntasks=1 --gpus=1 python -m tip_localization.diagnose \
+  --checkpoint "$PSCRATCH/tip-fold0-v1/best.pt" \
+  --data-root "$PSCRATCH/CS5470-long-horizon/dataset" \
+  --output "$PSCRATCH/tip-fold0-diagnostics-v1"
+```
+
+It prints both metric summaries and writes `report.json` plus overlays in `train/`
+and `validation/`. Red circles are predictions, green circles are labels. Keep
+these images on Perlmutter. Training-fit errors are diagnostics, not generalization
+results. If both partitions fail, next check image/target alignment and perform a
+small training-only overfit experiment before interpreting validation performance.
