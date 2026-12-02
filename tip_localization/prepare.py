@@ -41,16 +41,42 @@ def make_split(audit, rows, fold, seed=42):
                 purpose='Fold-specific auxiliary training; validation is not an unbiased test set')
 
 
+def make_standalone_split(audit, rows, heldout, seed=42):
+    """All labeled development cases; shared anatomy groups stay together internally."""
+    cases = [r['case'] for r in rows]
+    episode = lambda case: Path(case).stem.rsplit('_f', 1)[0]
+    if set(cases) & set(heldout) or {episode(c) for c in cases} & {episode(c) for c in heldout}:
+        raise ValueError('Development and held-out cases/recordings overlap')
+    standalone_audit = dict(audit)
+    standalone_audit['folds'] = [dict(fold=None, eligible_tip_candidates=cases)]
+    result = make_split(standalone_audit, rows, None, seed)
+    result['mode'] = 'standalone'
+    result['purpose'] = ('Standalone long-horizon tip development; no short-horizon fold exclusions. '
+                         'Not eligible for leakage-controlled short-horizon evaluation by default.')
+    result['heldout_cases'] = sorted(heldout)
+    result['heldout_anatomy_overlap'] = 'Not excluded; benchmark is recording-separated, not necessarily anatomy-separated.'
+    return result
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--audit', type=Path, required=True)
     p.add_argument('--data-root', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
-    p.add_argument('--fold', type=int, required=True)
+    mode = p.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--fold', type=int)
+    mode.add_argument('--standalone', action='store_true')
     a = p.parse_args()
     with (a.data_root / 'labels.csv').open(newline='') as f:
         rows = list(csv.DictReader(f))
-    result = make_split(json.loads(a.audit.read_text()), rows, a.fold)
+    audit = json.loads(a.audit.read_text())
+    if a.standalone:
+        heldout = [line.strip() for line in (a.data_root / 'heldout-cases.txt').read_text().splitlines()
+                   if line.strip() and not line.lstrip().startswith('#')]
+        result = make_standalone_split(audit, rows, heldout)
+    else:
+        result = make_split(audit, rows, a.fold)
+        result['mode'] = 'action_fold'
     result['audit_sha256'] = hashlib.sha256(a.audit.read_bytes()).hexdigest()
     result['labels_sha256'] = hashlib.sha256((a.data_root / 'labels.csv').read_bytes()).hexdigest()
     result['image_sha256'] = {c: hashlib.sha256((a.data_root / 'frames' / (c+'.png')).read_bytes()).hexdigest()

@@ -154,3 +154,55 @@ green label). Success demonstrates ability to memorize this example, not transfe
 or generalization. Failure calls for inspecting alignment, targets, gradients and
 spatial features before further experiments. Optional `--count 4` tests a small
 training subset in a separate run. No validation case is used in this diagnostic.
+
+## Standalone long-horizon experiment (all 68 development labels)
+
+Use this mode when developing the tip detector independently of the short-horizon
+benchmark. It includes every row of `labels.csv`; it does NOT apply short-horizon
+fold exclusions. It still uses the audit's known anatomy/recording group mapping
+to keep internal training and validation separate. Held-out cases and recordings
+must not occur among development labels. Shared anatomy with the 32 held-out
+frames is not excluded in this mode: evaluation follows the supplied recording
+split and must not be described as unseen-anatomy evaluation.
+
+```bash
+python -m tip_localization.prepare \
+  --audit "$PSCRATCH/waldo-overlap-audit-v1.json" \
+  --data-root "$PSCRATCH/CS5470-long-horizon/dataset" \
+  --standalone --output "$PSCRATCH/tip-standalone-split-v1.json"
+```
+
+All 68 labels participate in development, divided into training and validation;
+not all 68 are used for gradient updates. Review the printed split counts first.
+Use a GPU allocation with enough time for this larger run:
+
+```bash
+srun --ntasks=1 --gpus=1 python -m tip_localization.train \
+  --data-root "$PSCRATCH/CS5470-long-horizon/dataset" \
+  --split "$PSCRATCH/tip-standalone-split-v1.json" \
+  --output "$PSCRATCH/tip-standalone-v1" \
+  --no-augmentation --epochs 300 --patience 300
+```
+
+This first standalone experiment keeps augmentation disabled following the
+memorization diagnostics. It selects checkpoints on internal validation native
+pixel error. Report these experimental settings separately from the original
+100-epoch augmented pilot. A later all-68 refit requires fixing the training
+schedule from development results; it is not performed by this command.
+
+Export red circles for all 32 held-out raw images after training:
+
+```bash
+srun --ntasks=1 --gpus=1 python -m tip_localization.predict_heldout \
+  --checkpoint "$PSCRATCH/tip-standalone-v1/best.pt" \
+  --data-root "$PSCRATCH/CS5470-long-horizon/dataset" \
+  --output "$PSCRATCH/tip-heldout-review-v1"
+```
+
+The output directory has one native-resolution PNG per case and `predictions.json`
+with pixel coordinates and uncalibrated scores. Browse these files using your
+existing Perlmutter browser server; keep imagery on Perlmutter. No held-out labels
+are loaded or inferred. If visual held-out review informs model changes, document
+that it became development feedback rather than an untouched final evaluation.
+Standalone checkpoints are not automatically eligible for any short-horizon
+fold; do not mix their action results with the fold-controlled benchmark.
