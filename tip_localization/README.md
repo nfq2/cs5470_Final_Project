@@ -134,3 +134,23 @@ and `validation/`. Red circles are predictions, green circles are labels. Keep
 these images on Perlmutter. Training-fit errors are diagnostics, not generalization
 results. If both partitions fail, next check image/target alignment and perform a
 small training-only overfit experiment before interpreting validation performance.
+
+### One-image memorization check
+
+Uses only the first sorted TRAINING case from the checkpoint's original split,
+no augmentation, the same frozen encoder weights, and a fresh decoder. Features
+are computed once to make the diagnostic inexpensive. This does not modify the
+original checkpoint or produce a detector for downstream evaluation.
+
+```bash
+srun --ntasks=1 --gpus=1 python -m tip_localization.overfit \
+  --checkpoint "$PSCRATCH/tip-fold0-v1/best.pt" \
+  --data-root "$PSCRATCH/CS5470-long-horizon/dataset" \
+  --output "$PSCRATCH/tip-overfit-one-v1"
+```
+
+Prints error every 25 steps through 300 updates and saves an overlay (red prediction,
+green label). Success demonstrates ability to memorize this example, not transfer
+or generalization. Failure calls for inspecting alignment, targets, gradients and
+spatial features before further experiments. Optional `--count 4` tests a small
+training subset in a separate run. No validation case is used in this diagnostic.

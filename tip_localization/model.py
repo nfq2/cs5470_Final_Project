@@ -32,7 +32,8 @@ class TipModel(nn.Module):
         self.encoder.eval()
         return self
 
-    def forward(self, images):
+    def encode(self, images):
+        """Frozen spatial features; safe to cache for unaugmented diagnostics."""
         with torch.no_grad():
             tokens = self.encoder.forward_features(images)
             patches = tokens[:, self.encoder.num_prefix_tokens:]
@@ -40,7 +41,10 @@ class TipModel(nn.Module):
             if patches.shape[1:] != (grid * grid, 384):
                 raise ValueError('Unexpected patch-token layout')
             features = patches.transpose(1, 2).reshape(-1, 384, grid, grid)
-        return self.decoder(features)
+        return features
+
+    def forward(self, images):
+        return self.decoder(self.encode(images))
 
 
 def heatmap_loss(logits, target):
