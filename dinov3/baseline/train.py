@@ -1,6 +1,6 @@
 """Train the DINOv3-S baseline under common/BASELINE_PROTOCOL.md (one fold).
 
-python train.py --data-root $PSCRATCH/finalproject/shorthorizon2 --output-dir RUN --fold 0
+python train.py --data-root $PSCRATCH/shorthorizon2 --output-dir RUN --fold 0
 
 The backbone is frozen and sees no augmentation, so its output for an image is the same
 in every epoch. Each fold therefore runs the backbone once over its train and validation

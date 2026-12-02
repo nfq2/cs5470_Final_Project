@@ -43,7 +43,7 @@ python3 -m unittest discover common/tests
 python3 -m unittest discover dinov3/tests
 python3 common/check.py
 python3 scripts/audit_overlap.py \
-  --short-root "$PSCRATCH/finalproject/shorthorizon2" \
+  --short-root "$PSCRATCH/shorthorizon2" \
   --long-root "$PSCRATCH/CS5470-long-horizon/dataset" \
   --extra-root "$PSCRATCH/waldo-extra" \
   --output "$PSCRATCH/waldo-overlap-audit-v1.json"
@@ -82,12 +82,12 @@ Inside the GPU allocation, run both five-fold experiments sequentially:
 ```bash
 python3 -m common.run_five_folds \
   --model-dir dinov3/baseline \
-  --data-root "$PSCRATCH/finalproject/shorthorizon2" \
+  --data-root "$PSCRATCH/shorthorizon2" \
   --output-root "$PSCRATCH/finalproject/dinov3-phase0-v1"
 
 python3 -m common.run_five_folds \
   --model-dir dinov3/metadata \
-  --data-root "$PSCRATCH/finalproject/shorthorizon2" \
+  --data-root "$PSCRATCH/shorthorizon2" \
   --output-root "$PSCRATCH/finalproject/metadata-phase0-v1"
 ```
 

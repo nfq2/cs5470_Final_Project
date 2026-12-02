@@ -23,14 +23,13 @@ Jamal provided the dataset at:
 Copy it into your own `$PSCRATCH`:
 
 ```bash
-mkdir -p "$PSCRATCH/finalproject"
-cp -r /global/cfs/cdirs/m4999/studentdata/shorthorizon2 "$PSCRATCH/finalproject/"
+cp -r /global/cfs/cdirs/m4999/studentdata/shorthorizon2 "$PSCRATCH/"
 ```
 
 Wait for the copy to finish. Your dataset will be at:
 
 ```text
-$PSCRATCH/finalproject/shorthorizon2
+$PSCRATCH/shorthorizon2
 ```
 
 `$PSCRATCH` is specific to your account, so these commands work without replacing another student's username.
@@ -38,8 +37,8 @@ $PSCRATCH/finalproject/shorthorizon2
 ## 3. Check the files and read the dataset README
 
 ```bash
-ls "$PSCRATCH/finalproject/shorthorizon2"
-cat "$PSCRATCH/finalproject/shorthorizon2/README.md"
+ls "$PSCRATCH/shorthorizon2"
+cat "$PSCRATCH/shorthorizon2/README.md"
 ```
 
 The directory should contain:
@@ -62,7 +61,7 @@ The repository already contains `DATASET.md`. To make the Perlmutter data visibl
 in the repository file browser, create an ignored shortcut:
 
 ```bash
-ln -s "$PSCRATCH/finalproject/shorthorizon2" ~/cs5470_Final_Project/data
+ln -s "$PSCRATCH/shorthorizon2" ~/cs5470_Final_Project/data
 ```
 
 Create this shortcut once. If `data` already exists, skip that command. Refresh the file browser after creating it. The shortcut points to the scratch copy; it does not move or duplicate the dataset.
@@ -77,7 +76,7 @@ import json
 import os
 from pathlib import Path
 
-root = Path(os.environ["PSCRATCH"]) / "finalproject/shorthorizon2"
+root = Path(os.environ["PSCRATCH"]) / "shorthorizon2"
 with open(root / "splits.json") as f:
     splits = json.load(f)
 
@@ -95,7 +94,7 @@ For the supplied first split, the expected counts are 267 training, 80 validatio
 The Python loader reads from:
 
 ```python
-DATA_DIR = Path(os.environ["PSCRATCH"]) / "finalproject/shorthorizon2"
+DATA_DIR = Path(os.environ["PSCRATCH"]) / "shorthorizon2"
 ```
 
 Each case's image paths are relative to that directory. `paths` contains the target-marked goal image first, followed by six chronological frames. The goal is separate from the frame history. The labels are `ADVANCE = 1` and `RETRACT = 0`.
