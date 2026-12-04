@@ -1,7 +1,9 @@
 # Frozen DINOv2 — Akhil
 
 The standardized four-architecture baseline for DINOv2 is in [baseline/](baseline/README.md).
-This folder holds the experiments and diagnostics around it.
+The current best model, the geometric pipeline (test AUROC 0.77, 72.8% accuracy, 34 ms per
+decision), is in [geometric/](geometric/README.md). This folder holds the experiments and
+diagnostics around both.
 
 A frozen DINOv2 backbone with a small trained head. Design and decisions are in
 [PLAN.md](PLAN.md); terms are defined in [CONTEXT.md](CONTEXT.md).
