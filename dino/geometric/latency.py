@@ -1,6 +1,8 @@
 """Latency of the geometric pipeline, stage by stage.
 
-python latency.py     # inside a GPU allocation; writes WORK/latency.json
+python latency.py                       # inside a GPU allocation; writes WORK/latency.json
+python latency.py --compare-precision   # tip locator in FP32 and FP16, back to back on the same GPU;
+                                        # writes WORK/precision_latency.json and nothing else
 
 GPU stage (tip locator): the team protocol in common/latency.py. One decision, frames
 already on the GPU, 20 warm-up and 100 timed forwards, synchronised before and after, median,
@@ -11,6 +13,7 @@ CPU stages, single thread, median over a sample of cases:
 A roadmap serves every decision made while it is on screen (416 decisions use 183 roadmaps
 in this dataset), so the per-roadmap cost is reported separately and also amortised.
 """
+import argparse
 import json
 import os
 import statistics
@@ -24,6 +27,7 @@ import torch
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 from common.data import data_root, load_cases  # noqa: E402
 from common.latency import forward_latency  # noqa: E402
+import locator  # noqa: E402
 from locator import WORK, backbone, load, load_heads, locate  # noqa: E402
 from roadmap import roadmap_mask_gpu  # noqa: E402
 from route import decision_features, load_gray, roadmap_mask, search_from, wire_heading  # noqa: E402
@@ -38,14 +42,38 @@ def median_ms(fn, repeats):
     return statistics.median(times)
 
 
+def compare_precision():
+    """Time the tip locator in FP32 and in FP16 (autocast) in one process, same GPU, same frames."""
+    cases, root = load_cases(), data_root()
+    coarse, fine = load_heads()
+    frames = [load(root / cases[0]["clean_paths"][k]) for k in range(1, 7)]
+    out = {"gpu": torch.cuda.get_device_name(0), "backbone": locator.BACKBONE, "input_size": locator.S}
+    for precision in ("fp32", "fp16", "fp32", "fp16"):            # twice each, interleaved, to show run-to-run spread
+        locator.PRECISION = precision
+        for count in (1, 2, 6):
+            ms = forward_latency(lambda: locate(frames[-count:], coarse, fine))["median_ms"]
+            out.setdefault(f"{precision}_locator_{count}_frames_ms", []).append(ms)
+    json.dump(out, open(WORK / "precision_latency.json", "w"), indent=1)
+    print(f"{out['gpu']}; {out['backbone']} at {out['input_size']}; tip locator, median of 100 forwards, two runs each")
+    for count in (1, 2, 6):
+        a, b = out[f"fp32_locator_{count}_frames_ms"], out[f"fp16_locator_{count}_frames_ms"]
+        print(f"   {count} frame(s): FP32 {a[0]:.1f} / {a[1]:.1f} ms   FP16 {b[0]:.1f} / {b[1]:.1f} ms   speed-up {min(a) / min(b):.2f}x")
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--compare-precision", action="store_true", help="time the tip locator in FP32 and FP16 and exit")
+    args = parser.parse_args()
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
     torch.set_num_threads(1)
+    if args.compare_precision:
+        compare_precision()
+        sys.exit()
     cases, root = load_cases(), data_root()
     tips = json.load(open(WORK / "tips.json"))
     coarse, fine = load_heads()
-    out = {"gpu": torch.cuda.get_device_name(0), "precision": "FP32, TF32 disabled",
+    out = {"gpu": torch.cuda.get_device_name(0), "precision": f"{locator.PRECISION.upper()}, TF32 disabled",
            "backbone_parameters": sum(p.numel() for p in backbone().parameters()),
            "head_parameters_each": sum(p.numel() for p in coarse.parameters())}
 

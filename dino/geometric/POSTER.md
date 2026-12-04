@@ -77,10 +77,18 @@ The 95% interval on the two-frame AUROC is 0.72 to 0.81. On a new roadmap a deci
 | Frangi vessel filter moved from CPU (skimage) to GPU (torch port) | 2.7 s | 87 ms | masks match, IoU 0.9997 or better |
 | Wire-heading filter rewritten with Gaussian derivatives | 11.3 ms | 2.6 ms | validation AUROC 0.783 to 0.780 |
 | Tip locator batched over frames | | 31.2 ms for 2 frames | none |
-| Tip locator in FP16 (autocast), measured Dec 4, not the reported configuration | 31.1 ms | 19.9 ms | tips move 0.04 px (median); validation AUROC 0.780 to 0.778, test 0.769 unchanged, accuracy 73.1% |
+| Tip locator in FP16 (`TIP_PRECISION=fp16`, autocast, FP32-trained heads), measured Dec 4 on the A100, not the reported configuration | 31.2 ms | 23.5 ms (two runs: 24.2 and 22.7) | tips move 0.045 px (median; 1.9% move more than 5 px); validation AUROC 0.780 to 0.775, test 0.769 to 0.766, accuracy 72.8% to 73.1% (one decision of 416) |
 | Rejected: vessel mask at 1/3 resolution (64 ms) | | | validation AUROC 0.780 to 0.766 |
 
-The locator is 31 of the 34 ms. With the FP16 locator a decision would take about 23 ms; all reported numbers stay FP32 to match the baselines' protocol.
+The locator is 31 of the 34 ms. With the FP16 locator a decision takes about 26.7 ms; all reported numbers stay FP32 to match the baselines' protocol. FP16 only pays off when frames are batched: for one frame it was slower (23.7 ms against 19.5 ms), for six frames about three times faster (26 ms against 81 ms). Reproduce with `python latency.py --compare-precision`.
+
+Backbone check, Dec 4 (`TIP_BACKBONE`, same 116 tips, masks and folds, FP32): DINOv3 ViT-S/16 was not better as the locator backbone.
+
+| Locator backbone | Tip error, held-out clicks (median) | Test AUROC | Accuracy | Per decision |
+|---|---:|---:|---:|---:|
+| DINOv2 ViT-S/14 at 448 (reported) | 5.0 px | 0.769 | 72.8% | 34.4 ms |
+| DINOv3 ViT-S/16 at 448 | 8.6 px | 0.727 | 70.0% | 33.0 ms |
+| DINOv3 ViT-S/16 at 512 | 7.5 px | 0.741 | 68.5% | 38.7 ms |
 
 Inference script checked Dec 4: `predict.py check` ran 52 cases from raw image files and made the same decision as the cached features in all 52 (largest feature gap 0.0003). Latency excludes image decoding and host-to-GPU transfer,
 the same protocol as the midpoint baselines.

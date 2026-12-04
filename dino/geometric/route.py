@@ -38,8 +38,7 @@ from skimage.morphology import binary_closing, disk, remove_small_objects
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 from common.data import data_root, load_cases  # noqa: E402
 
-SCRATCH = Path(os.environ["PSCRATCH"]) / "finalproject"
-WORK = SCRATCH / "dino/geometric"
+from paths import SCRATCH, WORK  # noqa: E402
 GEO_CACHE = SCRATCH / "dino/geo"                # <case_id>.npz from ../geo.py
 
 H, W, DS = 1050, 1065, 3                        # native frame; the path grid is 1/3 resolution

@@ -30,16 +30,20 @@ from PIL import Image
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 from common.data import data_root, load_cases  # noqa: E402
 
-SCRATCH = Path(os.environ["PSCRATCH"]) / "finalproject"
-WORK = SCRATCH / "dino/geometric"                      # heads.pt, tips.json, features
+from paths import PRECISION, SCRATCH, VARIANT, WORK  # noqa: E402
 CLICKS = SCRATCH / "dino/geo/tips_clicked.json"        # training clicks (30 cases)
 FRESH = SCRATCH / "dino/geo/tips_clicked_fresh.json"   # validation clicks (35 cases, unseen recordings)
 ADVISOR = Path("/global/cfs/cdirs/m4999/studentdata/CS5470-long-horizon/dataset")
 TOOL_ENDS = SCRATCH / "tiptool/tool_candidates.json"   # optional: wire-fragment endpoints from the advisor's tip tool
 
-BACKBONE = "vit_small_patch14_dinov2.lvd142m"
+# Backbone variant, chosen with TIP_BACKBONE. "dinov2" is the reported model; the others are
+# experiments and write to their own folder so the reported artifacts are never overwritten.
+VARIANTS = {"dinov2": ("vit_small_patch14_dinov2.lvd142m", 448, 32),      # name, input size, patch grid
+            "dinov3": ("vit_small_patch16_dinov3.lvd1689m", 448, 28),
+            "dinov3-512": ("vit_small_patch16_dinov3.lvd1689m", 512, 32)}
+BACKBONE, S, G = VARIANTS[VARIANT]
 LAYERS = [5, 8, 11]                                    # blocks 6, 9, 12
-S, G, C = 448, 32, 1152                                # input size, patch grid, feature channels
+C = 1152                                               # feature channels (3 x 384)
 H, W = 1050, 1065                                      # native frame
 FULL = (0, 0, W, H)
 DEVICE = "cuda"
@@ -79,7 +83,13 @@ def encode(crops):
     out = []
     for i in range(0, len(crops), 32):
         x = (crops[i:i + 32].expand(-1, 3, -1, -1) - mean) / std
-        out.append(torch.cat(backbone().get_intermediate_layers(x, n=LAYERS, reshape=True, norm=True), 1))
+        model = backbone()
+        with torch.autocast("cuda", dtype=torch.float16, enabled=PRECISION == "fp16"):
+            if hasattr(model, "get_intermediate_layers"):       # timm VisionTransformer (DINOv2)
+                maps = model.get_intermediate_layers(x, n=LAYERS, reshape=True, norm=True)
+            else:                                               # timm Eva (DINOv3): same maps, different method
+                maps = model.forward_intermediates(x, indices=LAYERS, norm=True, output_fmt="NCHW", intermediates_only=True)
+        out.append(torch.cat(maps, 1))
     return torch.cat(out)
 
 

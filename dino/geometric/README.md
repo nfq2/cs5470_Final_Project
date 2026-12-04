@@ -85,6 +85,12 @@ files in `$PSCRATCH/finalproject/dino/geo/` (`tips_clicked.json` for training,
 scratch; ask for a copy before retraining. Only aggregate numbers leave Perlmutter: tips,
 masks, features and click files are per-case data and stay there.
 
+Experiment switches (environment variables, see `paths.py`): `TIP_BACKBONE=dinov3` or
+`dinov3-512` swaps the locator backbone, and `TIP_PRECISION=fp16` runs it in half precision.
+Any non-default combination writes to its own folder (`dino/geometric_<backbone>_<precision>`),
+so the reported artifacts are never overwritten; copy `masks.npz` (and `heads.pt` for FP16)
+into it first. `python latency.py --compare-precision` times FP32 and FP16 back to back.
+
 Options: `route.py --mask cached` uses the CPU masks written by `../geo.py`, and
 `--mask compute` rebuilds them on the CPU. `--heading skimage` uses skimage's Frangi for the
 wire heading (11 ms instead of 2.6 ms, validation AUROC 0.783 instead of 0.780).

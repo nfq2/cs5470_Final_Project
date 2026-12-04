@@ -22,7 +22,7 @@ sys.path.append(str(Path(__file__).resolve().parents[2]))
 from common.data import fold_ids, load_split  # noqa: E402
 from common.metrics import auroc, report  # noqa: E402
 
-WORK = Path(os.environ["PSCRATCH"]) / "finalproject/dino/geometric"
+from paths import WORK  # noqa: E402
 L2 = 0.1
 ONE_FRAME = ["d6", "c30", "c60", "c100", "s60", "cgoal", "geod", "detour"]
 TWO_FRAMES = ONE_FRAME + ["geod_prog", "eu", "push"]
