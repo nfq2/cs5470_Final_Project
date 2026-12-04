@@ -75,7 +75,7 @@ latency = forward_latency(lambda: model(images, history))
 ```
 
 - `fold` is the stored fold ID. `root` defaults to `$SHORTHORIZON_ROOT`, then
-  `$PSCRATCH/finalproject/shorthorizon2`.
+  `$PSCRATCH/shorthorizon2`.
 - `load_split` raises an error if groups overlap or share an episode.
 - `report` returns overall, advance, retract and balanced accuracy (fractions, 0.5
   threshold), AUROC, and `always_advance_accuracy` on the same cases, which is the

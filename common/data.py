@@ -19,7 +19,7 @@ ROLES = ["goal_map", "history_1", "history_2", "history_3", "history_4", "histor
 def data_root(root=None):
     """Dataset directory: the argument, else $SHORTHORIZON_ROOT, else the team copy."""
     if root is None:
-        root = os.environ.get("SHORTHORIZON_ROOT") or Path(os.environ["PSCRATCH"]) / "finalproject/shorthorizon2"
+        root = os.environ.get("SHORTHORIZON_ROOT") or Path(os.environ["PSCRATCH"]) / "shorthorizon2"
     return Path(root).expanduser().resolve()
 
 

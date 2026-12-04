@@ -58,7 +58,7 @@ From the repository root, using the Python environment required by that model:
 ```bash
 python -m common.run_five_folds \
   --model-dir resnet \
-  --data-root "$PSCRATCH/finalproject/shorthorizon2" \
+  --data-root "$PSCRATCH/shorthorizon2" \
   --output-root "$PSCRATCH/finalproject/standardized_results/resnet18"
 ```
 
