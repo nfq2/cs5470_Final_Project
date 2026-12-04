@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" font-family="Helvetica, Arial, sans-serif">
+<rect width="1200" height="760" fill="#ffffff"/>
+<text x="130.0" y="38.0" font-size="34" fill="#0b0b0b" text-anchor="start" font-weight="700">Accuracy versus latency per decision</text>
+<text x="130.0" y="70.0" font-size="23" fill="#52514e" text-anchor="start" font-weight="400">416 decisions, five folds pooled, one A100. Up and to the left is better.</text>
+<line x1="130" x2="1160" y1="640.0" y2="640.0" stroke="#e4e3df"/>
+<text x="118.0" y="646.0" font-size="23" fill="#52514e" text-anchor="end" font-weight="400">50%</text>
+<line x1="130" x2="1160" y1="502.5" y2="502.5" stroke="#e4e3df"/>
+<text x="118.0" y="508.5" font-size="23" fill="#52514e" text-anchor="end" font-weight="400">60%</text>
+<line x1="130" x2="1160" y1="365.0" y2="365.0" stroke="#e4e3df"/>
+<text x="118.0" y="371.0" font-size="23" fill="#52514e" text-anchor="end" font-weight="400">70%</text>
+<line x1="130" x2="1160" y1="227.5" y2="227.5" stroke="#e4e3df"/>
+<text x="118.0" y="233.5" font-size="23" fill="#52514e" text-anchor="end" font-weight="400">80%</text>
+<line x1="130" x2="1160" y1="90.0" y2="90.0" stroke="#e4e3df"/>
+<text x="118.0" y="96.0" font-size="23" fill="#52514e" text-anchor="end" font-weight="400">90%</text>
+<line x1="277.7" x2="277.7" y1="90" y2="640" stroke="#e4e3df"/>
+<text x="277.7" y="674.0" font-size="23" fill="#52514e" text-anchor="middle" font-weight="400">10 ms</text>
+<line x1="489.0" x2="489.0" y1="90" y2="640" stroke="#e4e3df"/>
+<text x="489.0" y="674.0" font-size="23" fill="#52514e" text-anchor="middle" font-weight="400">100 ms</text>
+<line x1="700.2" x2="700.2" y1="90" y2="640" stroke="#e4e3df"/>
+<text x="700.2" y="674.0" font-size="23" fill="#52514e" text-anchor="middle" font-weight="400">1 s</text>
+<line x1="911.5" x2="911.5" y1="90" y2="640" stroke="#e4e3df"/>
+<text x="911.5" y="674.0" font-size="23" fill="#52514e" text-anchor="middle" font-weight="400">10 s</text>
+<line x1="1122.8" x2="1122.8" y1="90" y2="640" stroke="#e4e3df"/>
+<text x="1122.8" y="674.0" font-size="23" fill="#52514e" text-anchor="middle" font-weight="400">100 s</text>
+<text x="645.0" y="730.0" font-size="26" fill="#52514e" text-anchor="middle" font-weight="400">Latency per decision (log scale)</text>
+<text transform="translate(34 365) rotate(-90)" font-size="20" fill="#52514e" text-anchor="middle">Accuracy</text>
+<line x1="130" x2="1160" y1="470.9" y2="470.9" stroke="#0b0b0b" stroke-width="1.5" stroke-dasharray="7 6"/>
+<text x="1154.0" y="494.9" font-size="23" fill="#0b0b0b" text-anchor="end" font-weight="400">always advance, 62.3%</text>
+<rect x="193.1" y="519.2" width="16" height="16" fill="#7a7972" stroke="#ffffff" stroke-width="2"/>
+<text x="201.1" y="557.2" font-size="23" fill="#52514e" text-anchor="middle" font-weight="400">MobileNetV3-S</text>
+<rect x="225.1" y="462.9" width="16" height="16" fill="#7a7972" stroke="#ffffff" stroke-width="2"/>
+<text x="227.1" y="454.9" font-size="23" fill="#52514e" text-anchor="end" font-weight="400">ResNet-18</text>
+<rect x="276.3" y="462.9" width="16" height="16" fill="#7a7972" stroke="#ffffff" stroke-width="2"/>
+<text x="290.3" y="454.9" font-size="23" fill="#52514e" text-anchor="start" font-weight="400">RepViT-M0.9</text>
+<rect x="367.3" y="473.9" width="16" height="16" fill="#7a7972" stroke="#ffffff" stroke-width="2"/>
+<text x="383.3" y="509.9" font-size="23" fill="#52514e" text-anchor="start" font-weight="400">DINOv2-S, image classifier</text>
+<line x1="391.0" x2="536.0" y1="326.0" y2="326.0" stroke="#2a78d6" stroke-width="2" stroke-dasharray="3 5"/>
+<circle cx="536.0" cy="326.0" r="8" fill="#ffffff" stroke="#2a78d6" stroke-width="2.5"/>
+<text x="550.0" y="352.0" font-size="23" fill="#52514e" text-anchor="start" font-weight="400">on a new roadmap, 167 ms</text>
+<polyline points="352.6,369.0 391.0,326.0 472.2,326.0" fill="none" stroke="#2a78d6" stroke-width="2"/>
+<circle cx="352.6" cy="369.0" r="9" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/>
+<circle cx="391.0" cy="326.0" r="12" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/>
+<circle cx="472.2" cy="326.0" r="9" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/>
+<text x="338.6" y="375.0" font-size="23" fill="#52514e" text-anchor="end" font-weight="400">1 frame, 69.7%</text>
+<text x="391.0" y="272.0" font-size="29" fill="#0b0b0b" text-anchor="middle" font-weight="700">Route-Heading, 2 frames</text>
+<text x="391.0" y="304.0" font-size="29" fill="#0b0b0b" text-anchor="middle" font-weight="700">72.8% at 34 ms</text>
+<text x="472.2" y="358.0" font-size="23" fill="#52514e" text-anchor="middle" font-weight="400">6 frames</text>
+<line x1="801.0" x2="827.4" y1="200.0" y2="200.0" stroke="#eb6834" stroke-width="3"/>
+<path d="M815.2 188.0 L827.2 200.0 L815.2 212.0 L803.2 200.0 Z" fill="#eb6834" stroke="#ffffff" stroke-width="2"/>
+<text x="815.2" y="176.0" font-size="26" fill="#0b0b0b" text-anchor="middle" font-weight="400">GPT-6 Astra, 82% at 3 to 4 s</text>
+<path d="M1075.9 545.5 L1087.9 557.5 L1075.9 569.5 L1063.9 557.5 Z" fill="#eb6834" stroke="#ffffff" stroke-width="2"/>
+<text x="1091.9" y="591.5" font-size="23" fill="#52514e" text-anchor="end" font-weight="400">best open-weight VLM, 56% at about 1 min</text>
+<circle cx="146" cy="112" r="8" fill="#2a78d6"/><text x="162.0" y="118.0" font-size="23" fill="#0b0b0b" text-anchor="start" font-weight="400">route-heading pipeline (ours)</text>
+<rect x="139" y="134" width="14" height="14" fill="#7a7972"/><text x="162.0" y="148.0" font-size="23" fill="#0b0b0b" text-anchor="start" font-weight="400">midpoint image classifiers (ours)</text>
+<path d="M146 162 L156 172 L146 182 L136 172 Z" fill="#eb6834"/><text x="162.0" y="178.0" font-size="23" fill="#0b0b0b" text-anchor="start" font-weight="400">vision-language models (project brief)</text>
+</svg>

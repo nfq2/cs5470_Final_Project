@@ -65,6 +65,19 @@ python latency.py              # latency.json, stage by stage
 python evaluate.py --checks --output summary.json
 ```
 
+One decision, end to end from the image files (the inference script):
+
+```bash
+python predict.py fit                  # once, CPU: final classifier on all 416 cases
+python predict.py check                # 52 cases end to end against the cached features
+python predict.py case <case_id>       # or: predict.py images --roadmap ... --f1 ... --f6 ... --goal X Y --depth-f1 MM
+```
+
+`evaluate.py` fits one classifier per fold and is where the reported accuracy comes from.
+`predict.py` uses one classifier fitted on every case, so it has no held-out score of its own.
+`python plot.py` redraws `results/dino/geometric/accuracy_vs_latency.svg` (no dependencies).
+Poster facts are collected in [`POSTER.md`](POSTER.md); the poster names this model "Route-Heading".
+
 Everything is written to `$PSCRATCH/finalproject/dino/geometric/`. Training needs the click
 files in `$PSCRATCH/finalproject/dino/geo/` (`tips_clicked.json` for training,
 `tips_clicked_fresh.json` for validation) and the advisor's labels in
