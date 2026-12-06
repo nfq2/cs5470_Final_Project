@@ -15,6 +15,27 @@ loader snippet are in [`dino/baseline/README.md`](../../dino/baseline/README.md)
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | pooled test | 416 | 61.5% | 98.1% | 1.3% | 49.7% | 0.490 | 62.3% | 29.0 ms (A100-40GB) |
 
+## Geometric pipeline (`geometric/`)
+
+Code and description in [`dino/geometric/`](../../dino/geometric/README.md). Tip locator on
+frozen DINOv2-S, vessel mask and minimum-cost path from the roadmap, wire heading, logistic
+regression on route features fitted on each fold's train group. `summary.json` holds the
+pooled metrics for every row below, the per-fold and permutation checks, the locator's
+validation error and the stage-by-stage latency (A100-SXM4-40GB, FP32).
+
+| Model | Val AUROC | Test AUROC (95%) | Accuracy | Advance | Retract | Balanced | Per decision |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| No image: target position + depth change | 0.579 | 0.550 (0.49-0.61) | 61.3% | 94.2% | 7.0% | 50.6% | |
+| Tip-to-target distance | 0.623 | 0.627 (0.57-0.68) | 64.2% | 88.0% | 24.8% | 56.4% | |
+| Forward/backward cosine alone | 0.730 | 0.716 (0.66-0.77) | 70.0% | 86.9% | 42.0% | 64.5% | |
+| 1 frame (f6 + target) | 0.761 | 0.760 (0.71-0.80) | 69.7% | 79.5% | 53.5% | 66.5% | 22.6 ms |
+| 2 frames (f6 + f1) | 0.780 | 0.769 (0.72-0.81) | 72.8% | 82.6% | 56.7% | 69.7% | 34.4 ms |
+| 6 frames | 0.780 | 0.772 (0.72-0.82) | 72.8% | 81.9% | 58.0% | 69.9% | 83.3 ms |
+
+Validation is pooled over the five validation groups (n = 352), test over the five test
+groups (n = 416). A decision on a roadmap seen for the first time adds 133 ms (vessel mask
+87 ms, path search 46 ms).
+
 ## Experiments (`experiments/`)
 
 Not protocol runs: attention-pooling head over patch tokens, derived history features,

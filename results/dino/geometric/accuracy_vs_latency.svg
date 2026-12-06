@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" font-family="Hanken Grotesk, Helvetica, Arial, sans-serif">
+<rect width="1200" height="700" fill="#ffffff"/>
+<text x="20.0" y="44.0" font-size="30" fill="#000000" text-anchor="start" font-weight="700">Accuracy vs. latency per decision</text>
+<line x1="110" x2="1160" y1="462.5" y2="462.5" stroke="#e3e3e3" stroke-width="2"/>
+<text x="96.0" y="470.5" font-size="24" fill="#666666" text-anchor="end" font-weight="400">60%</text>
+<line x1="110" x2="1160" y1="335.0" y2="335.0" stroke="#e3e3e3" stroke-width="2"/>
+<text x="96.0" y="343.0" font-size="24" fill="#666666" text-anchor="end" font-weight="400">70%</text>
+<line x1="110" x2="1160" y1="207.5" y2="207.5" stroke="#e3e3e3" stroke-width="2"/>
+<text x="96.0" y="215.5" font-size="24" fill="#666666" text-anchor="end" font-weight="400">80%</text>
+<line x1="110" x2="1160" y1="590" y2="590" stroke="#8a8a8a" stroke-width="3"/>
+<text x="110.0" y="628.0" font-size="24" fill="#666666" text-anchor="middle" font-weight="400">1 ms</text>
+<text x="372.5" y="628.0" font-size="24" fill="#666666" text-anchor="middle" font-weight="400">10 ms</text>
+<text x="635.0" y="628.0" font-size="24" fill="#666666" text-anchor="middle" font-weight="400">100 ms</text>
+<text x="897.5" y="628.0" font-size="24" fill="#666666" text-anchor="middle" font-weight="400">1 s</text>
+<text x="1160.0" y="628.0" font-size="24" fill="#666666" text-anchor="middle" font-weight="400">10 s</text>
+<text x="635.0" y="678.0" font-size="24" fill="#666666" text-anchor="middle" font-weight="400">Latency per decision (log scale)</text>
+<line x1="110" x2="1160" y1="433.2" y2="433.2" stroke="#333333" stroke-width="3" stroke-dasharray="12 8"/>
+<text x="1160.0" y="419.2" font-size="24" fill="#333333" text-anchor="end" font-weight="400">always advance, 62.3%</text>
+<circle cx="277.3" cy="485.4" r="14" fill="#7a7a7a"/>
+<circle cx="317.1" cy="433.2" r="14" fill="#7a7a7a"/>
+<circle cx="380.7" cy="433.2" r="14" fill="#7a7a7a"/>
+<circle cx="493.8" cy="443.4" r="14" fill="#7a7a7a"/>
+<text x="199.9" y="535.4" font-size="26" fill="#333333" text-anchor="start" font-weight="400">4 midpoint classifiers</text>
+<circle cx="1040.3" cy="182.0" r="18" fill="#1155cc"/>
+<text x="1008.3" y="170.0" font-size="26" fill="#000000" text-anchor="end" font-weight="700">GPT-6 Astra</text>
+<text x="1008.3" y="202.0" font-size="26" fill="#000000" text-anchor="end" font-weight="400">82% at 3–4 s</text>
+<circle cx="513.3" cy="298.8" r="24" fill="#990000" stroke="#ffffff" stroke-width="5"/>
+<text x="553.3" y="288.8" font-size="28" fill="#000000" text-anchor="start" font-weight="700">Route-Heading (ours)</text>
+<text x="553.3" y="322.8" font-size="28" fill="#000000" text-anchor="start" font-weight="400">72.8% at 34 ms</text>
+</svg>
