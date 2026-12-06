@@ -5,8 +5,9 @@ the target). The code folder keeps its original name, `geometric/`.
 
 Everything here is an aggregate that is already in this repo. No images or per-case data:
 those stay on Perlmutter. Figure: `results/dino/geometric/accuracy_vs_latency.svg`
-(vector, prints at any size; regenerate with `python plot.py`). The poster uses the
-3600 px PNG next to it.
+(vector, prints at any size; regenerate with `python plot.py`), with a 3600 px PNG next to
+it. The poster draws the same chart natively in Slides: the two-frame model, the four
+midpoint classifiers, GPT-6 Astra and the always-advance line.
 
 ## One-sentence result
 
@@ -148,4 +149,5 @@ the same protocol as the midpoint baselines.
 | Evaluation, accuracy and checks | `evaluate.py`, `results/dino/geometric/summary.json` |
 | Latency | `latency.py` |
 | Comparison plot | `plot.py`, `results/dino/geometric/accuracy_vs_latency.svg` |
-| Error analysis and rejected variants | `../PLAN.md`, Dec 2 section |
+| Error analysis table | `errors.py` |
+| Error analysis notes and rejected variants | `../PLAN.md`, Dec 2 section |

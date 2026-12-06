@@ -1,10 +1,12 @@
-"""Accuracy versus latency: midpoint baselines, the Route-Heading (geometric) pipeline, and the VLM references.
+"""Accuracy versus latency: midpoint baselines, the Route-Heading (geometric) pipeline, and GPT-6 Astra.
 
 python plot.py     # no dependencies; writes results/dino/geometric/accuracy_vs_latency.svg
 
 Numbers are pooled five-fold test results on the 416 decisions (A100-SXM4-40GB, FP32):
-baselines from results/summary.csv, the Route-Heading rows from results/dino/geometric/summary.json,
-the VLM references from the project brief (not measured by us; their case set is unconfirmed).
+baselines from results/summary.csv, Route-Heading from results/dino/geometric/summary.json,
+GPT-6 Astra from the project brief (not measured by us; its case set is unconfirmed).
+The same chart is drawn natively on the poster. It shows the two-frame model only; the
+1- and 6-frame variants and the new-roadmap latency are in the README table.
 """
 import json
 import math
@@ -12,10 +14,10 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 OUT = REPO / "results/dino/geometric/accuracy_vs_latency.svg"
-W, H, L, R, T, B = 1200, 760, 130, 40, 90, 120
-X0, X1, Y0, Y1 = 2.0, 150000.0, 50.0, 90.0
-INK, MUTED, GRID = "#0b0b0b", "#52514e", "#e4e3df"
-OURS, VLM, BASE = "#2a78d6", "#eb6834", "#7a7972"
+W, H, L, R, T, B = 1200, 700, 110, 40, 80, 110
+X0, X1, Y0, Y1 = 1.0, 10000.0, 50.0, 90.0
+INK, MUTED, GRID, AXIS = "#000000", "#666666", "#e3e3e3", "#8a8a8a"
+OURS, ASTRA, BASE = "#990000", "#1155cc", "#7a7a7a"          # poster crimson, blue, grey
 FLOOR = 62.3
 
 
@@ -27,58 +29,38 @@ def y(acc):
     return H - B - (acc - Y0) / (Y1 - Y0) * (H - T - B)
 
 
-def text(px, py, s, size=20, fill=INK, anchor="start", weight="400"):
-    return f'<text x="{px:.1f}" y="{py:.1f}" font-size="{size * 1.3:.0f}" fill="{fill}" text-anchor="{anchor}" font-weight="{weight}">{s}</text>'
+def text(px, py, s, size=22, fill=INK, anchor="start", weight="400"):
+    return f'<text x="{px:.1f}" y="{py:.1f}" font-size="{size}" fill="{fill}" text-anchor="{anchor}" font-weight="{weight}">{s}</text>'
 
 
 if __name__ == "__main__":
-    models = json.load(open(REPO / "results/dino/geometric/summary.json"))
-    lat, mod = models["latency"], models["models"]
-    ours = [(lat[f"per_decision_{n}_frames_ms"], 100 * mod[name]["test"]["overall_accuracy"], label)
-            for n, name, label in ((1, "1 frame (f6 + target)", "1 frame"), (2, "2 frames (f6 + f1)", "2 frames"), (6, "6 frames", "6 frames"))]
-    cold = lat["new_roadmap_2_frames_ms"]
-    base = [(4.34, 58.2, "MobileNetV3-S", 0, 30, "middle"), (6.15, 62.3, "ResNet-18", -6, -16, "end"),
-            (10.75, 62.3, "RepViT-M0.9", 6, -16, "start"), (28.98, 61.5, "DINOv2-S, image classifier", 8, 28, "start")]
-    s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" font-family="Helvetica, Arial, sans-serif">',
+    summary = json.load(open(REPO / "results/dino/geometric/summary.json"))
+    ours_ms = summary["latency"]["per_decision_2_frames_ms"]
+    ours_acc = 100 * summary["models"]["2 frames (f6 + f1)"]["test"]["overall_accuracy"]
+    base = [(4.34, 58.2), (6.15, 62.3), (10.75, 62.3), (28.98, 61.5)]   # MobileNetV3-S, ResNet-18, RepViT-M0.9, DINOv2-S classifier
+    s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" font-family="Hanken Grotesk, Helvetica, Arial, sans-serif">',
          f'<rect width="{W}" height="{H}" fill="#ffffff"/>',
-         text(L, 38, "Accuracy versus latency per decision", 26, weight="700"),
-         text(L, 70, "416 decisions, five folds pooled, one A100. Up and to the left is better.", 18, MUTED)]
-    for acc in range(50, 91, 10):
-        s.append(f'<line x1="{L}" x2="{W - R}" y1="{y(acc):.1f}" y2="{y(acc):.1f}" stroke="{GRID}"/>')
-        s.append(text(L - 12, y(acc) + 6, f"{acc}%", 18, MUTED, "end"))
-    for ms, label in ((10, "10 ms"), (100, "100 ms"), (1000, "1 s"), (10000, "10 s"), (100000, "100 s")):
-        s.append(f'<line x1="{x(ms):.1f}" x2="{x(ms):.1f}" y1="{T}" y2="{H - B}" stroke="{GRID}"/>')
-        s.append(text(x(ms), H - B + 34, label, 18, MUTED, "middle"))
-    s.append(text((L + W - R) / 2, H - 30, "Latency per decision (log scale)", 20, MUTED, "middle"))
-    s.append(f'<text transform="translate(34 {(T + H - B) / 2:.0f}) rotate(-90)" font-size="20" fill="{MUTED}" text-anchor="middle">Accuracy</text>')
-    s.append(f'<line x1="{L}" x2="{W - R}" y1="{y(FLOOR):.1f}" y2="{y(FLOOR):.1f}" stroke="{INK}" stroke-width="1.5" stroke-dasharray="7 6"/>')
-    s.append(text(W - R - 6, y(FLOOR) + 24, "always advance, 62.3%", 18, INK, "end"))
-    for ms, acc, label, dx, dy, anchor in base:
-        s.append(f'<rect x="{x(ms) - 8:.1f}" y="{y(acc) - 8:.1f}" width="16" height="16" fill="{BASE}" stroke="#ffffff" stroke-width="2"/>')
-        s.append(text(x(ms) + dx, y(acc) + dy, label, 18, MUTED, anchor))
-    two = ours[1]
-    s.append(f'<line x1="{x(two[0]):.1f}" x2="{x(cold):.1f}" y1="{y(two[1]):.1f}" y2="{y(two[1]):.1f}" stroke="{OURS}" stroke-width="2" stroke-dasharray="3 5"/>')
-    s.append(f'<circle cx="{x(cold):.1f}" cy="{y(two[1]):.1f}" r="8" fill="#ffffff" stroke="{OURS}" stroke-width="2.5"/>')
-    s.append(text(x(cold) + 14, y(two[1]) + 26, f"on a new roadmap, {cold:.0f} ms", 18, MUTED))
-    s.append(f'<polyline points="{" ".join(f"{x(a):.1f},{y(b):.1f}" for a, b, _ in ours)}" fill="none" stroke="{OURS}" stroke-width="2"/>')
-    for ms, acc, label in ours:
-        big = label == "2 frames"
-        s.append(f'<circle cx="{x(ms):.1f}" cy="{y(acc):.1f}" r="{12 if big else 9}" fill="{OURS}" stroke="#ffffff" stroke-width="2"/>')
-    s.append(text(x(ours[0][0]) - 14, y(ours[0][1]) + 6, f"1 frame, {ours[0][1]:.1f}%", 18, MUTED, "end"))
-    s.append(text(x(two[0]), y(two[1]) - 54, "Route-Heading, 2 frames", 22, INK, "middle", "700"))
-    s.append(text(x(two[0]), y(two[1]) - 22, f"{two[1]:.1f}% at {two[0]:.0f} ms", 22, INK, "middle", "700"))
-    s.append(text(x(ours[2][0]), y(ours[2][1]) + 32, "6 frames", 18, MUTED, "middle"))
+         text(20, 44, "Accuracy vs. latency per decision", 30, weight="700")]
+    for acc in (60, 70, 80):
+        s.append(f'<line x1="{L}" x2="{W - R}" y1="{y(acc):.1f}" y2="{y(acc):.1f}" stroke="{GRID}" stroke-width="2"/>')
+        s.append(text(L - 14, y(acc) + 8, f"{acc}%", 24, MUTED, "end"))
+    s.append(f'<line x1="{L}" x2="{W - R}" y1="{H - B}" y2="{H - B}" stroke="{AXIS}" stroke-width="3"/>')
+    for ms, label in ((1, "1 ms"), (10, "10 ms"), (100, "100 ms"), (1000, "1 s"), (10000, "10 s")):
+        s.append(text(x(ms), H - B + 38, label, 24, MUTED, "middle"))
+    s.append(text((L + W - R) / 2, H - 22, "Latency per decision (log scale)", 24, MUTED, "middle"))
+    s.append(f'<line x1="{L}" x2="{W - R}" y1="{y(FLOOR):.1f}" y2="{y(FLOOR):.1f}" stroke="#333333" stroke-width="3" stroke-dasharray="12 8"/>')
+    s.append(text(W - R, y(FLOOR) - 14, f"always advance, {FLOOR}%", 24, "#333333", "end"))
+    for ms, acc in base:
+        s.append(f'<circle cx="{x(ms):.1f}" cy="{y(acc):.1f}" r="14" fill="{BASE}"/>')
+    s.append(text(x(2.2), y(58.2) + 50, "4 midpoint classifiers", 26, "#333333"))
     ax, ay = x(3500), y(82)
-    s.append(f'<line x1="{x(3000):.1f}" x2="{x(4000):.1f}" y1="{ay:.1f}" y2="{ay:.1f}" stroke="{VLM}" stroke-width="3"/>')
-    s.append(f'<path d="M{ax:.1f} {ay - 12:.1f} L{ax + 12:.1f} {ay:.1f} L{ax:.1f} {ay + 12:.1f} L{ax - 12:.1f} {ay:.1f} Z" fill="{VLM}" stroke="#ffffff" stroke-width="2"/>')
-    s.append(text(ax, ay - 24, "GPT-6 Astra, 82% at 3 to 4 s", 20, INK, "middle"))
-    ox, oy = x(60000), y(56)
-    s.append(f'<path d="M{ox:.1f} {oy - 12:.1f} L{ox + 12:.1f} {oy:.1f} L{ox:.1f} {oy + 12:.1f} L{ox - 12:.1f} {oy:.1f} Z" fill="{VLM}" stroke="#ffffff" stroke-width="2"/>')
-    s.append(text(ox + 16, oy + 34, "best open-weight VLM, 56% at about 1 min", 18, MUTED, "end"))
-    lx, ly = L + 16, T + 22
-    s.append(f'<circle cx="{lx}" cy="{ly}" r="8" fill="{OURS}"/>' + text(lx + 16, ly + 6, "route-heading pipeline (ours)", 18))
-    s.append(f'<rect x="{lx - 7}" y="{ly + 22}" width="14" height="14" fill="{BASE}"/>' + text(lx + 16, ly + 36, "midpoint image classifiers (ours)", 18))
-    s.append(f'<path d="M{lx} {ly + 50} L{lx + 10} {ly + 60} L{lx} {ly + 70} L{lx - 10} {ly + 60} Z" fill="{VLM}"/>' + text(lx + 16, ly + 66, "vision-language models (project brief)", 18))
+    s.append(f'<circle cx="{ax:.1f}" cy="{ay:.1f}" r="18" fill="{ASTRA}"/>')
+    s.append(text(ax - 32, ay - 12, "GPT-6 Astra", 26, INK, "end", "700"))
+    s.append(text(ax - 32, ay + 20, "82% at 3–4 s", 26, INK, "end"))
+    ox, oy = x(ours_ms), y(ours_acc)
+    s.append(f'<circle cx="{ox:.1f}" cy="{oy:.1f}" r="24" fill="{OURS}" stroke="#ffffff" stroke-width="5"/>')
+    s.append(text(ox + 40, oy - 10, "Route-Heading (ours)", 28, INK, weight="700"))
+    s.append(text(ox + 40, oy + 24, f"{ours_acc:.1f}% at {ours_ms:.0f} ms", 28, INK))
     s.append("</svg>")
     OUT.write_text("\n".join(s))
     print("wrote", OUT.relative_to(REPO))

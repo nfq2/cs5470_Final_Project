@@ -63,6 +63,7 @@ python roadmap.py              # ~20 s: masks.npz, one vessel mask per roadmap
 python route.py                # seconds, CPU: features_gpu_fast.npz
 python latency.py              # latency.json, stage by stage
 python evaluate.py --checks --output summary.json
+python errors.py               # seconds, CPU: the error-analysis table (where the 113 errors are)
 ```
 
 One decision, end to end from the image files (the inference script):
