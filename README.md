@@ -1,185 +1,170 @@
 # Fast models for the guidewire advance/retract decision
 
-CS 5470 final project, Team 10: Nicole Qiu, Amelia Zheng, Akhil Kagithapu, Saesha Agarwal.
-Advisor: Jamal Hashim.
+CS 5470 final project, Team 10: Nicole Qiu, Amelia Zheng, Akhil Kagithapu and Saesha Agarwal.
+Our advisor was Jamal Hashim.
 
-**The task.** A robot pushes a guidewire through the heart's arteries toward a blockage. At
-each decision point we get a roadmap image with the target marked, six recent X-ray frames,
-and how far the wire has been pushed in. We have to say whether the expert's next move was
-to **advance** or **retract** the wire.
+A robot pushes a guidewire through the heart's arteries toward a blockage. At each decision
+point we get a roadmap image with the target marked, six recent X-ray frames, and how far
+the wire has been pushed in. The job is to say whether the expert's next move was to advance
+the wire or pull it back.
 
-**The result.** Our final model, Route-Heading, gets 72.8% of 416 decisions right in 34 ms
-each. Always answering "advance" gets 62.3%. GPT-6 Astra gets 82% but takes 3 to 4 seconds,
-about 100 times longer.
+Our final model is called Route-Heading. It gets 72.8% of 416 decisions right and takes
+34 ms per decision. Always answering "advance" gets 62.3%. GPT-6 Astra gets 82% but needs 3
+to 4 seconds, which is about 100 times slower.
 
 [![Our poster](poster.png)](poster.pdf)
 
-Click the poster for the full-size PDF ([`poster.pdf`](poster.pdf)).
+The full-size poster is [`poster.pdf`](poster.pdf).
 
-## What is in this repo
+## How Route-Heading works
 
-| Folder | What it is |
-|---|---|
-| [`dino/geometric/`](dino/geometric/README.md) | **Route-Heading, the final model.** Training, evaluation, latency, error analysis and the inference script. |
-| [`resnet/`](resnet/README.md), [`mobilenet_v3_small/`](mobilenet_v3_small/README.md), [`repvit_m0_9/`](repvit_m0_9/README.md), [`dino/baseline/`](dino/baseline/README.md) | The four image classifiers from the midpoint, one per teammate. |
-| [`ensemble/`](ensemble/README.md) | Pairs of those classifiers combined. |
-| [`common/`](common/BASELINE_PROTOCOL.md) | Shared data loading, folds, metrics and latency timing, so every model is scored the same way. |
-| [`results/`](results/README.md) | The numbers behind every table and plot. No images and no per-case data. |
-| [`archive/`](archive/README.md) | Experiments that did not make it into the final model, and the dated lab notebook. |
+The idea is simple. If the way to the target lies ahead of the wire, keep pushing. If it
+lies behind the wire, or off to the side, pull back. So we need to know four things: where
+the tip of the wire is, which way the wire points, where the vessels are, and what route
+leads from the tip to the target.
 
-The dataset is private and stays on Perlmutter. See [`DATASET.md`](DATASET.md) and
-[`common/DATA_SETUP.md`](common/DATA_SETUP.md).
+1. To find the tip, we run the first and last X-ray frame through a frozen DINOv2 ViT-S and
+   two small layers that we trained on 116 hand-marked tips. The layers output a heatmap
+   over the image, and the center of its hot spot is the tip. A second pass on a zoomed-in
+   crop sharpens the position.
+2. To find the vessels, we run a Frangi filter on the roadmap. It is a classical filter
+   that lights up tube-shaped structures, and it needs no training.
+3. To find the route, we run Dijkstra's algorithm outward from the target over the image
+   grid. A step onto a vessel pixel costs 1 and a step off the vessels costs 30, so the
+   cheapest path from the tip to the target stays inside the vessels and only jumps small
+   gaps in the mask.
+4. To get the wire's direction, we run the same Frangi filter at a smaller scale on a crop
+   around the tip, which picks out the last stretch of wire behind it.
+5. To decide, we take the cosine of the angle between the wire's direction and the first
+   60 px of the route. Near +1 the target is straight ahead. Near -1 the wire has gone past
+   the turn and has to come back. Around 0 the wire is aimed at the wrong branch, which is
+   when operators pull back to re-aim. A logistic regression makes the call from that
+   cosine and ten other numbers: the same cosine over 30 and 100 px, which side the route
+   turns toward, the wire's angle to the target, three distances to the target, and three
+   measures of what changed since the first frame.
 
-## How we got here
+Steps 2 and 3 only run when the roadmap changes. Everything is computed from the input
+images at test time, with no human labels.
 
-### 1. Four image classifiers, all at chance
+## Results
 
-Our proposal was to each fine-tune one pretrained image model, pick the best one at the
-midpoint, and then spend the second half tuning it (augmentation, FP16, class weighting,
-hyperparameters). Each model saw the roadmap and the six frames and predicted advance or
-retract.
+All numbers are on the 416 decisions, with 5-fold cross-validation across procedures, on
+one A100 in FP32.
 
-None of them learned anything. On the 416 test decisions:
+| Model | AUROC | Accuracy | Advances right | Retracts right | Latency |
+|---|---:|---:|---:|---:|---:|
+| Always advance | 0.50 | 62.3% | 100% | 0% | |
+| MobileNetV3-Small | 0.50 | 58.2% | 78% | 25% | 4.3 ms |
+| ResNet-18 | 0.49 | 62.3% | 100% | 0% | 6.2 ms |
+| RepViT-M0.9 | 0.52 | 62.3% | 100% | 0% | 10.8 ms |
+| DINOv2-S classifier | 0.49 | 61.5% | 98% | 1% | 29.0 ms |
+| Route-Heading | 0.77 | 72.8% | 83% | 57% | 34.4 ms |
+| GPT-6 Astra (from the project brief) | | 82% | | | 3 to 4 s |
 
-| Model | AUROC | Accuracy | Retracts caught | Latency |
-|---|---:|---:|---:|---:|
-| Always advance | 0.50 | 62.3% | 0% | |
-| MobileNetV3-Small | 0.50 | 58.2% | 25% | 4.3 ms |
-| ResNet-18 | 0.49 | 62.3% | 0% | 6.2 ms |
-| RepViT-M0.9 | 0.52 | 62.3% | 0% | 10.8 ms |
-| DINOv2-S | 0.49 | 61.5% | 1% | 29.0 ms |
+The 34 ms is for a decision on a roadmap we have already seen. The first decision on a new
+roadmap takes 167 ms, because the vessel mask and the route search have to run first.
 
-An AUROC of 0.50 is a coin flip. The models that "match" always-advance do it by answering
-advance every time. Combining pairs of models did not help either: all six pairs scored
-0.49 to 0.52 on test ([`ensemble/results/`](ensemble/results/README.md)).
+## How we ended up with this approach
 
-### 2. Why they failed
+We did not plan to build this. Our proposal was for each of us to fine-tune one pretrained
+image model, pick the best at the midpoint, and spend the second half tuning it with
+augmentation, FP16, class weighting and a hyperparameter search.
 
-We did not want to tune a model that had no signal, so we first tried to find out what was
-wrong.
+By the midpoint we had four trained classifiers (the middle rows of the table above) and
+none of them had learned anything. An AUROC of 0.50 is a coin flip, and the ones that tie
+always-advance do it by answering "advance" every time. Combining them in pairs did not
+help either: all six pairs scored between 0.49 and 0.52.
 
-- **It was not the head or the training.** Heavier regularization, 42 different linear
-  probes on the DINOv2 features, a per-patch model, 2x2 image tiles and fine-tuning the last
-  four blocks all stayed between 0.47 and 0.56. The best one on validation dropped back to
-  0.51 on test.
-- **The images do contain the answer.** One of us (not a cardiologist) looked at 22 cases
-  and got 17 right, including every retract he called.
-- **The backbone can see the wire.** A linear probe on frozen DINOv2 patch features tells
-  wire patches from other vessel patches with AUROC 0.95.
-- **Recent motion does not help.** The wire was being pushed in just before almost every
-  decision, whether the next move was advance or retract.
-- **Retract happens early.** When we clicked the wire tip by hand in 30 cases, the wire in
-  retract cases was usually still making progress. The expert pulls back when the tip is
-  about to go down the wrong branch, before it has gone the wrong way.
+Before tuning anything we wanted to know why. We tried heavier regularization, 42 linear
+probes on the DINOv2 features, a model that looks at each image patch separately, and
+fine-tuning the last four blocks. They all stayed near chance. Then we checked whether the
+answer was in the images at all. One of us looked at 22 cases by eye and got 17 right, so
+it was. We also checked whether the backbone could even see the wire, and it could: a
+linear probe on frozen DINOv2 patches separates wire from other vessel with AUROC 0.95.
 
-So the label depends on a relation between three small things: where the tip is, which way
-the wire points, and where the route to the target goes. A classifier that squeezes each
-image into one vector loses exactly that, and 416 examples are too few to learn it from
-pixels.
+What settled it was clicking the wire tip by hand in 30 cases. In the retract cases the
+wire was usually still making progress toward the target. The expert pulls back when the
+tip is about to enter the wrong branch, before it has actually gone the wrong way. So the
+label depends on how three small things relate: the tip, the wire's direction and the route.
+A classifier that turns each image into one vector throws that away, and 416 examples are
+too few to learn it from pixels. Tuning would not fix that, so we changed plans and built
+the relation by hand.
 
-### 3. The change of plan
+Each piece took a couple of tries. For the tip we first tried two finders that needed no
+labels, using thin-line filters and motion between frames. Against our clicks they were off
+by hundreds of pixels, so we labeled tips instead (60 of our own clicks plus 56 from Jamal)
+and trained a heatmap layer on frozen DINOv2, following FM-OSD. The first version used only
+the last layer's features and could not fit even its own training tips. Using layers 6, 9
+and 12 together and adding the zoomed-in pass got the median error down to 5 px on 35 cases
+from recordings it had never seen.
 
-Tuning could not fix a model with no signal, so we dropped the plan of four tuning
-experiments on one classifier. We built the relation directly: find the tip, find the
-vessels, find the route, and compare the wire's direction with the route.
+For the vessels we figured there had to be a standard way to pull them out of an angiogram
+without training a model, and Frangi's filter from 1998 is exactly that.
 
-### 4. Building Route-Heading, one piece at a time
+For the route, the Frangi mask comes out in broken pieces, so we could not build a clean
+graph of the arteries. Dijkstra over a cost grid handles the gaps. An earlier version also
+needed to know where the artery tree starts, and the model we trained to find that point
+kept failing on some anatomies. Searching outward from the target removed the need for it.
 
-**Finding the tip.** We first tried two tip finders that needed no labels (thin-line
-filters plus motion between frames). Checked against our 30 hand clicks, both were off by
-hundreds of pixels. So we labeled tips: 60 clicks of our own plus 56 from our advisor, 116
-in total. The tip finder is a frozen DINOv2 ViT-S with a small heatmap layer on top, the
-approach of FM-OSD (Miao et al., 2024). Our first version used only the last layer's
-features and could not even fit its training tips. Using features from layers 6, 9 and 12
-together, and a second pass on full-resolution crops, brought the error down to 5 px
-(median) on 35 cases from recordings it never saw.
+## How we checked it
 
-**Finding the vessels.** We assumed there had to be a standard way to pick out vessels in
-an angiogram without training anything, and there is: the Frangi vesselness filter (Frangi
-et al., 1998). We run it on the roadmap and threshold it. No labels needed.
+We added the inputs one group at a time to see what each one buys.
 
-**Finding the route.** The vessel mask comes out in broken pieces, so a clean graph of the
-arteries was not reliable. We use a minimum-cost path instead (the idea in DeepCenterline,
-Guo et al., 2019): stepping on a vessel pixel costs 1 and stepping off costs 30, so the
-cheapest path from the tip to the target follows the vessels and jumps small gaps. An
-earlier version needed to know where the artery tree starts. A model to find that point
-kept failing on some anatomies, so we removed the need for it: one search outward from the
-target gives the route from anywhere.
-
-**The wire's direction.** The same Frangi filter at a smaller scale picks out the wire just
-behind the tip, which gives the direction the wire points.
-
-**The decision.** The main input is the cosine between the wire's direction and the first
-60 px of the route. Near +1 the target is ahead. Near -1 the wire has passed the turn and
-has to come back. In between, the wire is aimed at the wrong branch, which is when
-operators pull back to re-aim. That one number alone gets 70.0%. Adding distances to the
-target and how things changed since the first frame (11 inputs in total, logistic
-regression) gets 72.8%.
-
-### 5. How we checked it
-
-| Inputs | Test AUROC | Accuracy |
+| Inputs | AUROC | Accuracy |
 |---|---:|---:|
 | Target position and depth change, no image | 0.550 | 61.3% |
 | Tip-to-target distance | 0.627 | 64.2% |
 | Wire-vs-route cosine alone | 0.716 | 70.0% |
-| All inputs, last frame only | 0.760 | 69.7% |
-| **All inputs, first and last frame** | **0.769** | **72.8%** |
+| All 11 inputs, last frame only | 0.760 | 69.7% |
+| All 11 inputs, first and last frame | 0.769 | 72.8% |
 | All inputs, all six frames | 0.772 | 72.8% |
 
-- **Each part earns its place.** The table above adds one piece at a time. Six frames cost
-  83 ms and add nothing over two, so the final model uses two.
-- **Every fold beats always-advance**, by 5.3 to 16.1 points overall (95% interval).
-- **Shuffled labels give chance.** Rerunning the whole pipeline 200 times with shuffled
-  labels gives AUROC 0.48 on average.
-- **No overlap between folds.** No procedure and no image is shared between training and
-  test in any fold, and every input frame comes before the decision.
-- **The inference script matches.** `predict.py check` runs 52 cases from the raw image
-  files and makes the same decision as the cached pipeline in all 52.
+The cosine does most of the work. Six frames cost 83 ms and add nothing over two, so the
+final model uses two.
 
-### 6. Making it fast
+The model beats always-advance in every one of the five folds, by 5.3 to 16.1 points
+overall (95% interval). When we shuffle the labels and rerun the whole thing 200 times, the
+AUROC averages 0.48, so the pipeline is not picking up something by accident. No procedure
+or image appears in both the training and test side of a fold, and every input frame comes
+before the decision it is used for. We also wrote a separate inference script that goes
+from raw image files to a decision, and it agrees with the evaluation pipeline on all 52
+cases we ran it on.
 
-We kept a speed-up only if validation AUROC stayed within 0.01.
+## Speed
 
-| Change | Before | After | Kept? |
-|---|---:|---:|---|
-| Frangi vessel filter moved from CPU (skimage) to our GPU port | 2.7 s | 87 ms | Yes. Masks match (IoU 0.9997). |
-| Wire-direction filter rewritten with Gaussian derivatives | 11.3 ms | 2.6 ms | Yes |
-| Vessel mask at 1/3 resolution | 87 ms | 64 ms | No. Validation AUROC fell from 0.780 to 0.766. |
-| Tip finder in FP16 instead of FP32 | 31.2 ms | 23.5 ms | Works, but not the reported setup (see below). |
-| DINOv3 ViT-S/16 instead of DINOv2 as the tip finder's backbone | | | No. Tip error rose from 5.0 to 7.5 px or more and accuracy fell. |
+The slowest part at first was the vessel filter. The skimage version takes 2.7 s on a CPU,
+and since the roadmap changes during a procedure (183 roadmaps for 416 decisions), a
+decision after a new roadmap took almost as long as Astra. We ported the filter to the GPU,
+which brought it to 87 ms with masks that match the CPU ones (IoU 0.9997). Rewriting the
+wire-direction filter took it from 11.3 ms to 2.6 ms.
 
-The vessel filter mattered most. The roadmap changes during a procedure (183 roadmaps for
-416 decisions), so on the CPU a decision after a new roadmap took 2.8 s, nearly as slow as
-Astra. With the GPU port it takes 167 ms, and 34 ms when the roadmap has not changed.
+We kept a speed-up only if validation AUROC stayed within 0.01. Computing the vessel mask
+at a third of the resolution was faster but dropped AUROC from 0.780 to 0.766, so we threw
+it out. Swapping the backbone for DINOv3 made the tip finder worse (7.5 px error or more,
+against 5.0), so we stayed with DINOv2.
 
-**FP32 vs. FP16.** The tip finder is 31 of the 34 ms, so it was the obvious thing to run in
-half precision. FP16 made it 1.3 times faster and moved the tips by 0.045 px (median).
-Accuracy changed by one decision out of 416. We still report FP32 numbers so that the
-comparison with the four midpoint classifiers, all timed in FP32, stays fair.
+The tip finder is 31 of the 34 ms, which made it the obvious place to try FP16. Half
+precision made it 1.3 times faster, moved the tips by 0.045 px, and changed one decision
+out of 416. We still report FP32, because the four classifiers were timed in FP32 and we
+wanted the comparison to be fair.
 
-### 7. Where it still fails
+## What it still gets wrong
 
-Of the 113 errors, 68 are missed retracts. In 53 of those the wire already pointed along
-the route, so nothing in our 11 inputs said to pull back. Whatever the expert saw there, we
-do not measure it. Errors are also about twice as common (47% against 24%) when the tip
-finder is unsure of the tip. `python errors.py` in [`dino/geometric/`](dino/geometric/README.md)
-prints this table.
+Of the 113 errors, 68 are retracts we missed. In 53 of those the wire already pointed along
+the route, so none of our inputs said to pull back. Whatever the expert saw in those cases,
+we do not measure it. Errors are also about twice as common when the tip finder is unsure
+where the tip is (47% against 24%).
 
-### Limits
+A few caveats on the headline number. We chose the inputs while looking at these same 416
+cases, so there is no untouched test set, and only new cases would confirm it. We are nine
+points below Astra, and we could not confirm that Astra was scored on these same cases. The
+data is one expert on one simulator, and the labels are inferred from the recording.
 
-- **No untouched test set.** We chose the inputs while looking at these 416 cases, scored
-  with 5-fold cross-validation across procedures. Validation and test agree, but only new
-  cases would confirm the number.
-- **Nine points below Astra**, and we could not confirm that Astra was scored on these same
-  416 cases.
-- **One simulator, one expert.** The labels are inferred from the recording, not checked by
-  a person.
+## Running the code
 
-## Running it
-
-Everything runs on Perlmutter, because the data cannot leave it. The full steps, with
-timings, are in [`dino/geometric/README.md`](dino/geometric/README.md). In short:
+The dataset is private and has to stay on Perlmutter, so the code runs there. Setup is in
+[`common/DATA_SETUP.md`](common/DATA_SETUP.md), and the steps below are described in more
+detail in [`dino/geometric/README.md`](dino/geometric/README.md).
 
 ```bash
 cd dino/geometric
@@ -187,20 +172,27 @@ python locator.py train     # ~1 min: trains the tip finder's heatmap layers
 python locator.py locate    # ~2 min: finds the tip in every frame
 python roadmap.py           # ~20 s: vessel mask for each roadmap
 python route.py             # seconds: the 11 inputs for each decision
-python evaluate.py --checks --output summary.json
-python latency.py
-python errors.py
+python evaluate.py --checks # the results and ablation tables, and the checks
+python latency.py           # timing, stage by stage
+python errors.py            # the error breakdown
 python predict.py fit && python predict.py case <case_id>    # one decision from raw images
 ```
 
-**Model weights.** The trained tip finder (about 2.4 MB) and the logistic-regression
-classifier are not in this repo, because they were trained on the private data. The
-commands above rebuild both in about a minute on one A100.
+The trained weights are not in the repo because they come from the private data. They are
+small, and the first command rebuilds them in about a minute.
 
-The four midpoint classifiers each have their own README with training and evaluation
-commands. They all follow [`common/BASELINE_PROTOCOL.md`](common/BASELINE_PROTOCOL.md).
+## What's in the repo
 
-## Who built what
+| Folder | Contents |
+|---|---|
+| [`dino/geometric/`](dino/geometric/README.md) | Route-Heading: training, evaluation, latency, error analysis, inference script |
+| [`resnet/`](resnet/README.md), [`mobilenet_v3_small/`](mobilenet_v3_small/README.md), [`repvit_m0_9/`](repvit_m0_9/README.md), [`dino/baseline/`](dino/baseline/README.md) | The four midpoint classifiers |
+| [`ensemble/`](ensemble/README.md) | Pairs of those classifiers combined |
+| [`common/`](common/BASELINE_PROTOCOL.md) | Shared data loading, folds, metrics and timing, so every model is scored the same way |
+| [`results/`](results/README.md) | The numbers behind the tables and plots |
+| [`archive/`](archive/README.md) | Experiments that did not make it into the final model, and our dated lab notebook |
+
+## Who did what
 
 | Person | Work |
 |---|---|
@@ -209,11 +201,11 @@ commands. They all follow [`common/BASELINE_PROTOCOL.md`](common/BASELINE_PROTOC
 | Nicole Qiu | RepViT-M0.9 baseline, shared data loading and audits, DINOv3 and tip-localization experiments (in `archive/`) |
 | Akhil Kagithapu | DINOv2 baseline and diagnostics, Route-Heading pipeline |
 
-## What it builds on
+## References
 
 - Oquab et al. (2024). DINOv2: Learning robust visual features without supervision. TMLR.
 - Miao et al. (2024). FM-OSD: Foundation model-enabled one-shot detection of anatomical landmarks. MICCAI.
-- Sun et al. (2018). Integral human pose regression. ECCV. (Reading a position off a heatmap.)
+- Sun et al. (2018). Integral human pose regression. ECCV.
 - Frangi et al. (1998). Multiscale vessel enhancement filtering. MICCAI.
-- Guo et al. (2019). DeepCenterline. arXiv:1903.10481. (Minimum-cost paths over a vessel map.)
-- He et al. (2016), Howard et al. (2019), Wang et al. (2024): ResNet, MobileNetV3, RepViT.
+- Guo et al. (2019). DeepCenterline. arXiv:1903.10481.
+- He et al. (2016), Howard et al. (2019), Wang et al. (2024) for ResNet, MobileNetV3 and RepViT.
