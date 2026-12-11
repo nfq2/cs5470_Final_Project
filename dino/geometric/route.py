@@ -2,7 +2,7 @@
 to the target start out forward along the wire, or back along it?
 
 python route.py                 # CPU, all 416 cases -> WORK/features_gpu_fast.npz
-python route.py --mask cached   # use the CPU masks cached by ../geo.py instead of roadmap.py's
+python route.py --mask cached   # use the CPU masks cached by archive/dino_experiments/geo.py instead of roadmap.py's
 
 Per roadmap (goal map), once:
   1. vessel mask: Frangi vesselness at vessel scale on the roadmap, hysteresis threshold,
@@ -39,7 +39,7 @@ sys.path.append(str(Path(__file__).resolve().parents[2]))
 from common.data import data_root, load_cases  # noqa: E402
 
 from paths import SCRATCH, WORK  # noqa: E402
-GEO_CACHE = SCRATCH / "dino/geo"                # <case_id>.npz from ../geo.py
+GEO_CACHE = SCRATCH / "dino/geo"                # <case_id>.npz from archive/dino_experiments/geo.py
 
 H, W, DS = 1050, 1065, 3                        # native frame; the path grid is 1/3 resolution
 GRID_H, GRID_W = H // DS, W // DS
@@ -91,14 +91,14 @@ def clean_mask(response):
 
 
 def roadmap_mask(gray):
-    """Vessel mask from the roadmap image on the CPU. Same recipe as ../geo.py; roadmap.py runs
+    """Vessel mask from the roadmap image on the CPU. Same recipe as archive/dino_experiments/geo.py; roadmap.py runs
     the same filter on the GPU."""
     from skimage.filters import frangi
     return clean_mask(frangi(gray, sigmas=VESSEL_SIGMAS, black_ridges=True))
 
 
 def cached_mask(case_id):
-    """The same mask as roadmap_mask, read from the cache ../geo.py wrote for this case."""
+    """The same mask as roadmap_mask, read from the cache archive/dino_experiments/geo.py wrote for this case."""
     saved = np.load(GEO_CACHE / f"{case_id}.npz")
     shape = tuple(saved["shape"])
     return pool(np.unpackbits(saved["mask"])[: shape[0] * shape[1]].reshape(shape), np.max).astype(bool)
@@ -211,7 +211,7 @@ def process_roadmap(job):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--mask", choices=["gpu", "cached", "compute"], default="gpu",
-                        help="gpu: WORK/masks.npz from roadmap.py; cached: masks saved by ../geo.py; "
+                        help="gpu: WORK/masks.npz from roadmap.py; cached: masks saved by archive/dino_experiments/geo.py; "
                              "compute: the same recipe on the CPU here (about 2.7 s per roadmap)")
     parser.add_argument("--heading", choices=["fast", "skimage"], default="fast",
                         help="wire-scale ridge filter: our Gaussian-derivative Frangi (default) or skimage's, 10x slower, same accuracy")

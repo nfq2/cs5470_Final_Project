@@ -41,7 +41,7 @@ groups (n = 416). A decision on a roadmap seen for the first time adds 133 ms (v
 Not protocol runs: attention-pooling head over patch tokens, derived history features,
 AdamW, 40 fixed epochs (last epoch kept), seed 0. Details and the diagnostics that do not
 produce result files (probes, MIL, wire probe, human check, clicked tips) are in
-[`dino/PLAN.md`](../../dino/PLAN.md).
+[`archive/dino_experiments/PLAN.md`](../../archive/dino_experiments/PLAN.md).
 
 | Run | Split | n | Accuracy | Retract | AUROC | Model / end-to-end latency |
 |---|---|---:|---:|---:|---:|---:|

@@ -2,7 +2,7 @@
 
 python roadmap.py     # GPU, seconds: WORK/masks.npz, one 350x355 mask per distinct roadmap
 
-The mask recipe is the one in ../geo.py: Frangi vesselness at six vessel scales on the
+The mask recipe is the one in archive/dino_experiments/geo.py: Frangi vesselness at six vessel scales on the
 native-resolution roadmap, hysteresis threshold, closing, small pieces removed. On one CPU
 core the filter takes about 2.7 s per roadmap, which would dominate the pipeline whenever a
 new roadmap arrives. frangi_gpu below is a line-for-line port of skimage.filters.frangi
@@ -91,5 +91,5 @@ if __name__ == "__main__":
         for path, mask in zip(paths, masks):
             reference = cached_mask(first_case[path])
             overlap.append((mask & reference).sum() / max((mask | reference).sum(), 1))
-        print(f"agreement with the CPU masks cached by ../geo.py (intersection over union): "
+        print(f"agreement with the CPU masks cached by archive/dino_experiments/geo.py (intersection over union): "
               f"median {np.median(overlap):.4f}, minimum {min(overlap):.4f}")

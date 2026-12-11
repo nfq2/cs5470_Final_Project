@@ -567,7 +567,7 @@ In a stream the f1 tip was already computed, so the marginal cost is the 1-frame
 
 ### Nov 26 (late): the pipeline moved into the repo, with two speed-ups
 
-The root-free pipeline now lives in [`geometric/`](geometric/README.md) (`locator.py`,
+The root-free pipeline now lives in [`geometric/`](../../dino/geometric/README.md) (`locator.py`,
 `roadmap.py`, `route.py`, `evaluate.py`, `latency.py`) and was rerun end to end from that
 code; aggregates are in `results/dino/geometric/summary.json`. The retrained locator matches
 the scratch one (fresh clicks: median 5.0 px, f6 97% within 20 px) and the reference
