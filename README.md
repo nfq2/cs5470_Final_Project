@@ -58,7 +58,9 @@ one A100 in FP32.
 | ResNet-18 | 0.49 | 62.3% | 100% | 0% | 6.2 ms |
 | RepViT-M0.9 | 0.52 | 62.3% | 100% | 0% | 10.8 ms |
 | DINOv2-S classifier | 0.49 | 61.5% | 98% | 1% | 29.0 ms |
-| Route-Heading | 0.77 | 72.8% | 83% | 57% | 34.4 ms |
+| **Route-Heading (ours)** | **0.77** | **72.8%** | **83%** | **57%** | **34.4 ms** |
+| Best open-source VLM (from the project brief) | | 56% | | | about 1 min |
+| GPT-5.6 (from the project brief) | | 65% | | | |
 | GPT-6 Astra (from the project brief) | | 82% | | | 3 to 4 s |
 
 The 34 ms is for a decision on a roadmap we have already seen. The first decision on a new
