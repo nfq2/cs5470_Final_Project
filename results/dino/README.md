@@ -1,4 +1,4 @@
-# DINOv2 results (Akhil)
+# DINOv2 results
 
 Aggregate files only; per-case predictions stay on Perlmutter. Everything is pooled over
 the five folds unless marked fold 0.
