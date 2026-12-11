@@ -1,4 +1,4 @@
-# DINOv2 models (Akhil)
+# DINOv2 models
 
 | Folder | What it is |
 |---|---|

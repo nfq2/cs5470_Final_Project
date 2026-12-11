@@ -1,4 +1,4 @@
-# Geometric pipeline (Akhil)
+# Geometric pipeline
 
 Our final model, called Route-Heading on the poster. It does not classify image features.
 It finds the wire tip, measures which way the wire points, and asks one geometric question:

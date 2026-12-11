@@ -169,6 +169,7 @@ The dataset is private and has to stay on Perlmutter, so the code runs there. Se
 detail in [`dino/geometric/README.md`](dino/geometric/README.md).
 
 ```bash
+module load pytorch/2.8.0 && export HF_HOME=$PSCRATCH/huggingface OMP_NUM_THREADS=1
 cd dino/geometric
 python locator.py train     # ~1 min: trains the tip finder's heatmap layers
 python locator.py locate    # ~2 min: finds the tip in every frame
@@ -196,12 +197,14 @@ small, and the first command rebuilds them in about a minute.
 
 ## Who did what
 
-| Person | Work |
-|---|---|
-| Saesha Agarwal | ResNet-18 baseline, pairwise ensembles, shared protocol |
-| Amelia Zheng | MobileNetV3-Small baseline |
-| Nicole Qiu | RepViT-M0.9 baseline, shared data loading and audits, DINOv3 and tip-localization experiments (in `archive/`) |
-| Akhil Kagithapu | DINOv2 baseline and diagnostics, Route-Heading pipeline |
+We worked on the project very collaboratively and were usually sitting together, discussing
+ideas, testing things, and making decisions as a team. We all contributed across the
+project, but each person had one area they focused on more. Akhil focused mostly on using
+DINOv2 to locate the wire tip. Amelia focused more on using the Frangi filter to map the
+vessels. Nicole worked more on combining the features and using logistic regression for the
+final prediction. Saesha focused more on the inference side, including FP32 vs. FP16 and
+deciding what should run on the GPU versus the CPU. All of us ended up contributing to all
+parts, since we were working on it together.
 
 ## References
 
