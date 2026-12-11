@@ -150,4 +150,4 @@ the same protocol as the midpoint baselines.
 | Latency | `latency.py` |
 | Comparison plot | `plot.py`, `results/dino/geometric/accuracy_vs_latency.svg` |
 | Error analysis table | `errors.py` |
-| Error analysis notes and rejected variants | `../PLAN.md`, Dec 2 section |
+| Error analysis notes and rejected variants | `../../archive/dino_experiments/PLAN.md`, Dec 2 section |

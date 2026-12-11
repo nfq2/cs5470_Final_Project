@@ -1,6 +1,6 @@
 # Geometric pipeline (Akhil)
 
-The first model on this task that beats always-advance. It does not classify image features.
+Our final model, called Route-Heading on the poster. It does not classify image features.
 It finds the wire tip, measures which way the wire points, and asks one geometric question:
 **does the cheapest route from the tip to the target start forward along the wire, or back
 along it?** Everything at test time is computed from the seven input images. No vessel tree,
@@ -24,7 +24,7 @@ Astra 82% at 3-4 s per decision, best open-weight VLM 56% at about a minute, and
 people on 30 cases. Whether Astra's number was measured on these 416 decisions is unconfirmed.
 
 Aggregate numbers are in [`results/dino/geometric/summary.json`](../../results/dino/geometric/summary.json).
-The reasoning and every experiment that led here are in [`../PLAN.md`](../PLAN.md).
+The reasoning and every experiment that led here are in [`../../archive/dino_experiments/PLAN.md`](../../archive/dino_experiments/PLAN.md).
 
 ## How it works
 
@@ -92,7 +92,7 @@ Any non-default combination writes to its own folder (`dino/geometric_<backbone>
 so the reported artifacts are never overwritten; copy `masks.npz` (and `heads.pt` for FP16)
 into it first. `python latency.py --compare-precision` times FP32 and FP16 back to back.
 
-Options: `route.py --mask cached` uses the CPU masks written by `../geo.py`, and
+Options: `route.py --mask cached` uses the CPU masks written by `../../archive/dino_experiments/geo.py`, and
 `--mask compute` rebuilds them on the CPU. `--heading skimage` uses skimage's Frangi for the
 wire heading (11 ms instead of 2.6 ms, validation AUROC 0.783 instead of 0.780).
 
@@ -105,7 +105,7 @@ wire heading (11 ms instead of 2.6 ms, validation AUROC 0.783 instead of 0.780).
 - An advance and a retract from the same procedure share the target and the anatomy. The
   model ranks the advance higher in 71.8% of 376 such pairs.
 - Folds are episode-disjoint, each episode has one target, and the six frames end before
-  the action. A longer audit is in `../PLAN.md`.
+  the action. A longer audit is in `../../archive/dino_experiments/PLAN.md`.
 
 ## Limits
 

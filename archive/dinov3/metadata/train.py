@@ -9,7 +9,7 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader
 
-sys.path.append(str(Path(__file__).resolve().parents[2]))
+sys.path.append(str(Path(__file__).resolve().parents[3]))
 from data import WireDataset, get_history, load_data  # noqa: E402
 from model import MODEL_NAME, WireModel  # noqa: E402
 from common.metrics import report  # noqa: E402

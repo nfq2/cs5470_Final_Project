@@ -73,4 +73,4 @@ protocol metrics, so a late-fusion ensemble can use them without running the mod
 
 The experiments in the parent folder (`dino/`) are separate from this baseline: different
 head, fixed epoch count, cached features, probes, tiles and fine-tuning. See
-[`../PLAN.md`](../PLAN.md).
+[`../../archive/dino_experiments/PLAN.md`](../../archive/dino_experiments/PLAN.md).

@@ -5,7 +5,7 @@ from pathlib import Path
 import torch
 from torchvision import transforms
 
-sys.path.append(str(Path(__file__).resolve().parents[2]))
+sys.path.append(str(Path(__file__).resolve().parents[3]))
 from common.data import ShortHorizonDataset, load_split  # noqa: E402
 from common.protocol import IMAGENET_MEAN, IMAGENET_STD  # noqa: E402
 

@@ -7,7 +7,7 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader
 
-sys.path.append(str(Path(__file__).resolve().parents[2]))
+sys.path.append(str(Path(__file__).resolve().parents[3]))
 from data import WireDataset, load_data  # noqa: E402
 from model import WireModel  # noqa: E402
 from common.latency import forward_latency  # noqa: E402
