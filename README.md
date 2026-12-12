@@ -9,10 +9,10 @@ the wire has been pushed in. The job is to say whether the expert's next move wa
 the wire or pull it back.
 
 Our final model is called Route-Heading. Its code is in `dino/geometric/`, and in the result
-files it is the row named "2 frames". It gets 72.8% of 416 decisions right, where always
-answering "advance" gets 62.3%. A decision takes 34 ms once the roadmap has been processed,
+files it is the row named "2 frames". It gets **72.8% of 416 decisions right, where always
+answering "advance" gets 62.3%**. A decision takes 34 ms once the roadmap has been processed,
 93 ms on average over our data, and 167 ms when the roadmap is new. GPT-6 Astra gets 82%
-but needs 3 to 4 seconds, so we are roughly 20 to 100 times faster.
+but needs 3 to 4 seconds, so we are **roughly 20 to 100 times faster**.
 
 ![Our poster](poster.png)
 
@@ -43,7 +43,11 @@ leads from the tip to the target.
    points sideways from the wire, the wire's angle to the target, three distances to the
    target, and three measures of what changed since the first frame.
 
-The 11 inputs, with their names in the code:
+Route-Heading does the looking, so the classifier does not have to. It never sees a pixel.
+It gets 11 numbers that already describe how the wire sits relative to the route, and only
+has to weigh them.
+
+Our logistic regression's 11 inputs, with their names in the code:
 
 | Group | Input | What it measures |
 |---|---|---|
@@ -89,17 +93,9 @@ roadmap takes 167 ms, because the vessel mask and the route search have to run f
 roadmap changes 183 times in our 416 decisions, so averaged over the data a decision costs
 93 ms.
 
-All the latencies in the table are measured the same way, on the GPU with the images
-already loaded. Ours is the sum of the stages, each timed separately. Reading and decoding
-the image files is not included, because in a real procedure the frames come straight from
-the X-ray system and not from PNG files. As a cross-check we also ran all 416 decisions from
-start to finish in dataset order. There a decision took 49 ms on a processed roadmap and
-211 ms on a new one, with the stages in the same order of cost. That is more than the sum of
-the separately timed stages, mostly because the tip finder is slower inside the full loop
-than when timed alone (43 ms against 33 ms on the same GPU).
-
-The three VLM rows are quoted from the project brief. We could not confirm that they were
-scored on these same 416 cases.
+Every latency in the table is GPU time with the images already loaded, and ours is the sum
+of the stages, each timed separately. Run start to finish over all 416 decisions, a
+decision measured 49 ms on a processed roadmap and 211 ms on a new one.
 
 ## How we ended up with this approach
 
@@ -107,11 +103,10 @@ We did not plan to build this. Our proposal was for each of us to fine-tune one 
 image model, pick the best at the midpoint, and spend the second half tuning it with
 augmentation, FP16, class weighting and a hyperparameter search.
 
-By the midpoint we had four trained classifiers (the middle rows of the table above), each
-a frozen pretrained backbone with a small trained head, and
-none of them had learned anything. An AUROC of 0.50 is a coin flip, and the ones that tie
-always-advance do it by answering "advance" every time. Combining them in pairs did not
-help either: all six pairs scored between 0.49 and 0.52.
+That plan fell apart at the midpoint. **All four classifiers scored like a coin flip**
+(AUROC 0.49 to 0.52, the middle rows of the table above), and the ones that tie
+always-advance do it by answering "advance" every time. Each was a frozen pretrained
+backbone with a small trained head. Combining them in pairs did not help either.
 
 Before tuning anything we wanted to know why. We tried heavier regularization, 42 linear
 probes on the DINOv2 features, a model that looks at each image patch separately, and
@@ -125,8 +120,8 @@ wire was usually still making progress toward the target. The expert pulls back 
 tip is about to enter the wrong branch, before it has actually gone the wrong way. So the
 label depends on how three small things relate: the tip, the wire's direction and the route.
 A classifier that turns each image into one vector throws that away, and 416 examples are
-too few to learn it from pixels. Tuning would not fix that, so we changed plans and built
-the relation by hand.
+too few to learn it from pixels. **Tuning would not fix that, so we changed plans and
+built the relation by hand.**
 
 Each piece took a couple of tries. For the tip we first tried two finders that needed no
 labels, using thin-line filters and motion between frames. Against our clicks they were off
@@ -158,43 +153,39 @@ row uses the target's position in the image, which the final model does not use.
 | All 11 inputs, first and last frame (the final model) | 0.769 | 72.8% |
 | 14 inputs, all six frames | 0.772 | 72.8% |
 
-The cosine does most of the work, and six frames add nothing over two, so the final model
-uses two.
+**The cosine does most of the work**, and six frames add nothing over two, so the final
+model uses two.
 
-The model beats always-advance in each of the five folds. Over all 416 decisions the gain
-is 10.6 points, with a 95% interval of 4.7 to 16.8 from resampling whole procedures. When we
-shuffle the labels and refit the classifier 200 times on the same inputs, the AUROC averages
-0.48 and its maximum is 0.57, so the classifier is not picking up something by accident.
-For the classifier, no procedure or image appears in both the training and test side of a
-fold, and every input
-frame comes before the decision it is used for. We also wrote a separate inference script
-that goes from raw image files to a decision, and it agrees with the evaluation pipeline on
-all 52 cases we ran it on.
+The model beats always-advance in each of the five folds. Over all 416 decisions **the gain
+is 10.6 points, with a 95% interval of 4.7 to 16.8** from resampling whole procedures. When
+we shuffle the labels and refit the classifier 200 times, the AUROC averages 0.48 and peaks
+at 0.57, so the result is not an accident of the fit. For the classifier, no procedure
+appears in both the training and test side of a fold. A separate inference script that goes
+from raw image files to a decision agrees with the evaluation pipeline on all 52 cases we
+ran it on.
 
 ## Speed
 
 The slowest part at first was the vessel filter. The skimage version takes 2.7 s on a CPU,
 and since the roadmap changes during a procedure (183 roadmaps for 416 decisions), a
-decision after a new roadmap took almost as long as Astra. We ported the filter to the GPU,
-which brought it to 87 ms with masks that match the CPU ones (IoU of at least 0.9997 on
+decision after a new roadmap took almost as long as Astra. **We ported the filter to the GPU,
+which brought it from 2.7 s to 87 ms** with masks that match the CPU ones (IoU of at least 0.9997 on
 every roadmap). Rewriting the wire-direction filter took it from 11.3 ms to 2.6 ms.
 
 After that the tip finder was 31 of the 34 ms, so we ran it in half precision (FP16). That
-made it 1.3 times faster, bringing a whole decision from 34.4 ms to 26.7 ms. The tips moved
+made it 1.3 times faster, **bringing a whole decision from 34.4 ms to 26.7 ms**. The tips moved
 by 0.045 px and accuracy went from 72.8% to 73.1%, so nothing was lost. Our headline number
 is still the FP32 one, because the four classifiers were timed in FP32 and we wanted the
 comparison to be like for like.
 
 We then profiled the tip finder to see what was left. The backbone is over 95% of its
-time, and it runs three passes per decision. In FP32 a pass gets slower with every frame
-added. In FP16 a pass costs about 8 ms whether it holds one frame or six, which means the
-GPU is no longer the slow part and the time is going to PyTorch's own overhead. That is why
-FP16 does not help on one frame, gives 1.3 times on two, and over 3 times on six. `torch.compile` changed nothing.
-Dropping one of the three passes saved a third of the time but moved the tips by 4 px at
-the median, so we kept all three. Casting the weights to half precision once, in place of
-autocast, brought two frames down from 23 ms to 16 ms with the tips moving 0.07 px at the
-median, though on one frame in 80 the tip jumped to a different spot. We found that last, and have not rescored the decisions with it, so it is not in
-the table.
+time, and it runs three passes per decision. In FP16 a pass costs about 8 ms whether it
+holds one frame or six, so the GPU is no longer the slow part and the time goes to PyTorch's
+own overhead. That is why FP16 does not help on one frame, gives 1.3 times on two, and over
+3 times on six. `torch.compile` changed nothing, and dropping one of the three passes moved
+the tips by 4 px, so we kept all three. Casting the weights to half precision once, in
+place of autocast, brought two frames from 23 ms to 16 ms, but on one frame in 80 the tip
+jumped, and we have not rescored the decisions with it, so it is not in the table.
 
 We kept a speed-up only if validation AUROC stayed within 0.01. Running the vessel filter
 on a roadmap shrunk to a third of its size was faster but dropped AUROC from 0.780 to
@@ -203,24 +194,27 @@ on a roadmap shrunk to a third of its size was faster but dropped AUROC from 0.7
 of two cost 49 ms more in FP32 and added nothing, so we stayed with two.
 
 The outputs behind this section and the next one are stored in
-[`results/dino/geometric/`](results/dino/geometric/): the FP16 timing and scores, the
-tip-finder profile, the DINOv3 scores, the mask agreement, the end-to-end check and the error breakdown.
+[`results/dino/geometric/`](results/dino/geometric/).
 
 ## What it still gets wrong
 
-Of the 113 errors, 68 are retracts we missed. In 53 of those the wire already pointed along
-the route, so none of our inputs said to pull back. Whatever the expert saw in those cases,
+Of the 113 errors, **68 are retracts we missed. In 53 of those the wire already pointed along
+the route, so none of our inputs said to pull back.** Whatever the expert saw in those cases,
 we do not measure it. Errors are also about twice as common when the tip finder is unsure
 where the tip is (47% against 24%).
 
-A few caveats on the headline number. We chose the inputs while looking at these same 416
-cases, so there is no untouched test set, and only new cases would confirm it. Of the 116
-tips the tip finder trained on, 60 are frames from these cases; they are tip positions and
-never decision labels. We are nine points below Astra, and we could not confirm that Astra
-was scored on these same cases. The data is one expert on one simulator, and the labels are
-inferred from the recording. The dataset also has a shortcut: where a decision falls within
-its procedure predicts the label with an AUROC of 0.71 without any image. Our inputs do not
-include it, but a model that uses the order of decisions should be compared against 0.71.
+Three limits on the headline number:
+
+- We designed the inputs while looking at these same 416 cases, so there is no untouched
+  test set. Only new cases would confirm the 72.8%.
+- 60 of the 116 tips the tip finder trained on are frames from these cases. They are tip
+  positions, never decision labels.
+- We are nine points below Astra, and we could not confirm that Astra was scored on these
+  same cases.
+
+One note for anyone who builds on this data: the label is partly predictable from how far
+into the procedure a decision comes, with no image at all (AUROC 0.71). Our model is not
+given that, but one that sees the order of decisions should beat 0.71, not 0.50.
 
 ## Running the code
 

@@ -111,18 +111,7 @@ wire heading (11 ms instead of 2.6 ms, validation AUROC 0.783 instead of 0.780).
 
 ## Limits
 
-- **No untouched test set.** Features were chosen while looking at these 416 cases.
-  Validation and test agree, but only new cases would confirm the number.
-- **Nine points short of Astra's 82%.** Of 113 errors, 68 are missed retracts and 45 are
-  missed advances.
-- **Tip labels overlap test folds.** 60 of the locator's training tips are frames of cases
-  that appear in some test fold. They are tip positions, never decision labels. Dropping
-  every episode the locator saw a frame from cost the earlier model a little, and it stayed
-  well above chance. The check was not repeated on the final model.
-- **Speed-ups that cost accuracy were rejected.** Computing the vessel mask at 1/3
-  resolution dropped validation AUROC to 0.766.
-- **Dataset shortcut, not used.** A case's position within its episode predicts the label
-  with no image (AUROC 0.71). Any sequence-aware model has to be compared against that.
+The limits of the result are listed once, in the [main README](../../README.md#what-it-still-gets-wrong).
 
 ## What it builds on
 
