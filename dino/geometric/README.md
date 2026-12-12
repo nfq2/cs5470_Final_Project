@@ -77,7 +77,7 @@ python predict.py case <case_id>       # or: predict.py images --roadmap ... --f
 `evaluate.py` fits one classifier per fold and is where the reported accuracy comes from.
 `predict.py` uses one classifier fitted on every case, so it has no held-out score of its own.
 `python plot.py` redraws `results/dino/geometric/accuracy_vs_latency.svg` (no dependencies).
-Poster facts are collected in [`POSTER.md`](POSTER.md); the poster names this model "Route-Heading".
+The poster and the main README call this model "Route-Heading".
 
 Everything is written to `$PSCRATCH/finalproject/dino/geometric/`. Training needs the click
 files in `$PSCRATCH/finalproject/dino/geo/` (`tips_clicked.json` for training,
