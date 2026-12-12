@@ -122,7 +122,7 @@ the same protocol as the midpoint baselines.
 ## Limits to state on the poster
 
 - Scale: 416 decisions from one simulator, scored with 5-fold cross-validation across
-  procedures. (The fuller caveat is in `README.md`, Limits.)
+  procedures. (The fuller caveat is under Limits in [`README.md`](README.md).)
 - Nine points below Astra, and it is unconfirmed whether Astra was scored on these cases.
 - Labels are inferred proxies of the operator's action (dataset README), not verified.
 - Simulator data from one expert.

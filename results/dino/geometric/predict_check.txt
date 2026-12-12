@@ -1,0 +1,2 @@
+52 cases end to end: same decision as the cached features in 1.000; largest feature gap 0.0003 (d6); in-sample accuracy 0.731
+wall time per decision including image decoding and transfer: median 319 ms (the first case of each roadmap also pays for its mask and search)

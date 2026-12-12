@@ -1,15 +1,18 @@
-# Midpoint results
+# Results
 
-`summary.csv` is the shared, graph-ready table. Add one pooled five-fold row per
-architecture using the same columns. Accuracy values are fractions (for example,
-`0.75` means 75%).
+`summary.csv` is the shared, graph-ready table, with one pooled five-fold row per
+model in the same columns: the four midpoint classifiers, the DINOv2 follow-up
+experiments, and the final Route-Heading model. Accuracy values are fractions (for
+example, `0.75` means 75%). The Route-Heading latency is the sum of its stages for a
+roadmap that has already been processed; the full breakdown is in
+[`dino/geometric/summary.json`](dino/geometric/summary.json).
 
 Each model may also have a subfolder containing its raw evaluation output and
 training history. Do not add datasets or large model checkpoints to Git.
 
-Pairwise logistic-stacking results live in `../ensemble/results/`. Its comparison
-remains interim until all four architectures have supplied the shared artifacts
-needed to evaluate all six pairs.
+Pairwise logistic-stacking results live in `../ensemble/results/`. All six pairs
+of the four classifiers are there, and none is better than chance on the test
+cases (AUROC 0.49 to 0.52).
 
 The completed standardized ResNet baseline is in
 [`resnet_baseline/`](resnet_baseline/). Its `summary.csv` is ready for the
@@ -22,7 +25,7 @@ pooled metrics from five existing checkpoints re-evaluated without retraining.
 The fold table preserves the earlier measurements, and `training_history.csv`
 contains all 100 epoch summaries.
 
-## Current results
+## Midpoint classifier results
 
 `resnet_baseline/` contains Saesha's official standardized five-fold baseline.
 It uses a frozen ImageNet-pretrained backbone, dropout 0.3, no class weighting,

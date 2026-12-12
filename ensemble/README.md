@@ -3,10 +3,11 @@
 `stack_pairs.py` is the standardized five-fold pairwise logistic-stacking
 workflow. It consumes the saved `validation.json` files without loading images
 or checkpoints. By default it never reads test predictions: it creates one
-directory per available pair with pooled out-of-fold validation metrics. After
-all six pairs are available, compare these validation results, explicitly select
-one pair, and rerun with `--selected-pair NAME1+NAME2` to evaluate only that
-pair on the pooled 416-case test set.
+directory per available pair with pooled out-of-fold validation metrics. The intended
+next step was to compare the six pairs on validation, select one, and rerun with
+`--selected-pair NAME1+NAME2` to evaluate only that pair on the pooled 416-case
+test set. We stopped before that step: no pair was better than chance (see
+[`results/README.md`](results/README.md)), so the final model is not an ensemble.
 
 The stacker receives two inputs: the clipped log-odds of each base model's
 P(advance). A separate class-balanced logistic regression is trained for every

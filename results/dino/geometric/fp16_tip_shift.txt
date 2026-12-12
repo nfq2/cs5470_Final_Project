@@ -1,0 +1,1 @@
+tip position, FP16 against FP32, 2496 frames: median shift 0.045 px, 95th percentile 1.412 px

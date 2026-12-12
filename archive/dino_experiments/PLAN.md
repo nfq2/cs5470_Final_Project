@@ -1,6 +1,7 @@
-# DINOv2 track — Akhil
+# DINOv2 track: dated lab notebook
 
-Status: draft, being grilled. Midpoint is Mon Nov 9; final is Dec 7.
+Status: archived. This is the working notebook as it was written, kept for the record; the
+final model and its numbers are in `dino/geometric/`. Midpoint was Mon Nov 9; final was Dec 7.
 
 ## Goal
 
