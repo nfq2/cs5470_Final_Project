@@ -8,10 +8,11 @@ point we get a roadmap image with the target marked, six recent X-ray frames, an
 the wire has been pushed in. The job is to say whether the expert's next move was to advance
 the wire or pull it back.
 
-Our final model is called Route-Heading. It gets 72.8% of 416 decisions right, where always
+Our final model is called Route-Heading. Its code is in `dino/geometric/`, and in the result
+files it is the row named "2 frames". It gets 72.8% of 416 decisions right, where always
 answering "advance" gets 62.3%. A decision takes 34 ms once the roadmap has been processed,
 93 ms on average over our data, and 167 ms when the roadmap is new. GPT-6 Astra gets 82%
-but needs 3 to 4 seconds, so we are roughly 15 to 100 times faster.
+but needs 3 to 4 seconds, so we are roughly 20 to 100 times faster.
 
 ![Our poster](poster.png)
 
@@ -28,8 +29,8 @@ leads from the tip to the target.
    crop sharpens the position.
 2. To find the vessels, we run a Frangi filter on the roadmap. It is a classical filter
    that lights up tube-shaped structures, and it needs no training.
-3. To find the route, we run Dijkstra's algorithm outward from the target over the image
-   grid. A step onto a vessel pixel costs 1 and a step off the vessels costs 30, so the
+3. To find the route, we run Dijkstra's algorithm outward from the target over a grid of
+   3 by 3 pixel cells. A step onto a vessel pixel costs 1 and a step off the vessels costs 30, so the
    cheapest path from the tip to the target stays inside the vessels and only jumps small
    gaps in the mask.
 4. To get the wire's direction, we run the same Frangi filter at a smaller scale on a crop
@@ -164,7 +165,7 @@ final model uses two.
 The model beats always-advance in each of the five folds, by 14.5, 2.8, 11.3, 14.8 and 9.8
 points. Over all 416 decisions the gain is 10.6 points, with a 95% interval of 5.3 to 16.1
 from resampling decisions, or 4.7 to 16.8 from resampling whole procedures. When we shuffle the labels and refit the classifier 200 times on
-the same inputs, the AUROC averages 0.48 and never goes above 0.57, so the classifier is not
+the same inputs, the AUROC averages 0.48 and never goes above 0.58, so the classifier is not
 picking up something by accident. No procedure
 or image appears in both the training and test side of a fold, and every input frame comes
 before the decision it is used for. We also wrote a separate inference script that goes
@@ -179,8 +180,8 @@ decision after a new roadmap took almost as long as Astra. We ported the filter 
 which brought it to 87 ms with masks that match the CPU ones (IoU of at least 0.9997 on every roadmap). Rewriting the
 wire-direction filter took it from 11.3 ms to 2.6 ms.
 
-We kept a speed-up only if validation AUROC stayed within 0.01. Computing the vessel mask
-at a third of the resolution was faster but dropped AUROC from 0.780 to 0.766, so we threw
+We kept a speed-up only if validation AUROC stayed within 0.01. Running the vessel filter
+on a roadmap shrunk to a third of its size was faster but dropped AUROC from 0.780 to 0.766, so we threw
 it out. Swapping the backbone for DINOv3 made the tip finder worse (7.5 px error or more,
 against 5.0), so we stayed with DINOv2.
 
@@ -238,18 +239,18 @@ python -m unittest discover -s tests    # checks of the route and decision code 
 python predict.py fit && python predict.py case <case_id>    # one decision from raw images
 ```
 
-The trained weights are not in this public repo because they come from the private data.
-Our course submission includes them in `code/weights/`. The scripts look for them in the
-work folder on Perlmutter, so to use them, copy them there from the `code/` folder and skip `locator.py train` and
-`predict.py fit`:
+The trained weights come from the private data, so they are in our course submission, in
+the `weights/` folder next to this README, and not on GitHub. The scripts look for them in
+the work folder on Perlmutter. To use them, copy them there from `dino/geometric` and skip
+`locator.py train` and `predict.py fit`:
 
 ```bash
-mkdir -p $PSCRATCH/finalproject/dino/geometric && cp weights/heads.pt weights/classifier.json $PSCRATCH/finalproject/dino/geometric/
+mkdir -p $PSCRATCH/finalproject/dino/geometric && cp ../../weights/heads.pt ../../weights/classifier.json $PSCRATCH/finalproject/dino/geometric/
 ```
 
 Without them, `locator.py train` rebuilds the tip finder in about a minute.
 
-## What's in the repo
+## What's in each folder
 
 | Folder | Contents |
 |---|---|

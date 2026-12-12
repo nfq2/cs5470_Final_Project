@@ -57,4 +57,4 @@ Use the matched 40 GB SXM4 measurement for the architecture comparison.
 
 ## Findings
 
-The baseline predicts quickly but falls **4.1 percentage points below always-advance accuracy**. It correctly identifies only **39 of 157 retract cases**, indicating weak retract recognition. These results describe the initial frozen-backbone configuration; the cause of its limited accuracy has not yet been isolated.
+The baseline predicts quickly but falls **4.1 percentage points below always-advance accuracy**. It correctly identifies only **39 of 157 retract cases**, indicating weak retract recognition. These results describe the frozen-backbone configuration. The main README explains why all four classifiers of this kind stayed near chance.
