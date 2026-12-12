@@ -93,8 +93,10 @@ All the latencies in the table are measured the same way, on the GPU with the im
 already loaded. Ours is the sum of the stages, each timed separately. Reading and decoding
 the image files is not included, because in a real procedure the frames come straight from
 the X-ray system and not from PNG files. As a cross-check we also ran all 416 decisions from
-start to finish in dataset order on a different A100 model, where a decision took 49 ms on a
-processed roadmap and 211 ms on a new one, with the stages in the same order of cost.
+start to finish in dataset order. There a decision took 49 ms on a processed roadmap and
+211 ms on a new one, with the stages in the same order of cost. That is more than the sum of
+the separately timed stages, mostly because the tip finder is slower inside the full loop
+than when timed alone (43 ms against 33 ms on the same GPU).
 
 The three VLM rows are quoted from the project brief. We could not confirm that they were
 scored on these same 416 cases.
@@ -105,7 +107,8 @@ We did not plan to build this. Our proposal was for each of us to fine-tune one 
 image model, pick the best at the midpoint, and spend the second half tuning it with
 augmentation, FP16, class weighting and a hyperparameter search.
 
-By the midpoint we had four trained classifiers (the middle rows of the table above) and
+By the midpoint we had four trained classifiers (the middle rows of the table above), each
+a frozen pretrained backbone with a small trained head, and
 none of them had learned anything. An AUROC of 0.50 is a coin flip, and the ones that tie
 always-advance do it by answering "advance" every time. Combining them in pairs did not
 help either: all six pairs scored between 0.49 and 0.52.
@@ -186,11 +189,11 @@ We then profiled the tip finder to see what was left. The backbone is over 95% o
 time, and it runs three passes per decision. In FP32 a pass gets slower with every frame
 added. In FP16 a pass costs about 8 ms whether it holds one frame or six, which means the
 GPU is no longer the slow part and the time is going to PyTorch's own overhead. That is why
-FP16 does not help on one frame, gives 1.3 times on two, and 3.5 times on six. `torch.compile` changed nothing.
+FP16 does not help on one frame, gives 1.3 times on two, and over 3 times on six. `torch.compile` changed nothing.
 Dropping one of the three passes saved a third of the time but moved the tips by 4 px at
 the median, so we kept all three. Casting the weights to half precision once, in place of
 autocast, brought two frames down from 23 ms to 16 ms with the tips moving 0.07 px at the
-median. We found that last, and have not rescored the decisions with it, so it is not in
+median, though on one frame in 80 the tip jumped to a different spot. We found that last, and have not rescored the decisions with it, so it is not in
 the table.
 
 We kept a speed-up only if validation AUROC stayed within 0.01. Running the vessel filter
