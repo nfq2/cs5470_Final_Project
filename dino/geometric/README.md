@@ -100,8 +100,10 @@ wire heading (11 ms instead of 2.6 ms, validation AUROC 0.783 instead of 0.780).
 
 - Every fold beats always-advance: test AUROC 0.82 / 0.66 / 0.79 / 0.80 / 0.76, accuracy
   76.8 / 59.7 / 73.2 / 76.5 / 75.6% against 62.3 / 56.9 / 62.0 / 61.7 / 65.9%.
-- Accuracy minus always-advance: +5.3 to +16.1 points (paired bootstrap, 95%).
-- Labels shuffled and the whole fold pipeline rerun 200 times: AUROC mean 0.48, maximum 0.57.
+- Accuracy minus always-advance over all 416: +5.3 to +16.1 points (paired bootstrap over
+  decisions, 95%).
+- Labels shuffled and the classifier refitted in every fold, 200 times, on the same cached
+  inputs: AUROC mean 0.48, maximum 0.57.
 - An advance and a retract from the same procedure share the target and the anatomy. The
   model ranks the advance higher in 71.8% of 376 such pairs.
 - Folds are episode-disjoint, each episode has one target, and the six frames end before

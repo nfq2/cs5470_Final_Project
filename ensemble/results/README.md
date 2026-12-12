@@ -1,7 +1,9 @@
 # Pairwise logistic ensembles
 
-These are interim, validation-only results for the three pairs currently having
-complete shared artifacts: ResNet-18, MobileNetV3-Small, and DINOv2-S. Each pair
+These are the results for all six pairs of the four midpoint classifiers:
+ResNet-18, MobileNetV3-Small, RepViT-M0.9 and DINOv2-S. No pair is better than
+chance on the pooled test cases (AUROC 0.49 to 0.52), so we did not pick one and
+the final model does not use an ensemble. Each pair
 uses two clipped P(advance) log-odds as inputs to a class-balanced logistic
 regression. Predictions are five-way out-of-fold within each outer fold's
 validation set, then pooled across the five outer folds (352 predictions).
@@ -11,12 +13,11 @@ pairs and includes separate validation-OOF and pooled-test rows. Each pair
 directory contains a full `results.json` and `summary.csv`. These files
 deliberately contain no case-level probabilities.
 
-The first run did not read test predictions. At the project owner's request, a
-second exploratory run evaluates all currently available pairs on the pooled
-416-case test set and adds those rows to `comparison.csv` and each `summary.csv`.
-Because this happened before RepViT's three pairs were available, these test
-metrics must not be used to select the final pair. The recorded validation OOF
-metrics remain the proper pair-comparison values.
+The first run did not read test predictions. A second run evaluated every pair on
+the pooled 416-case test set and added those rows to `comparison.csv` and each
+`summary.csv`. The test rows were added before any pair was selected, so they
+are reported as they are and were not used to choose a pair. The validation OOF
+rows are the ones to use when comparing pairs with each other.
 
 `benchmark_latency.py` fills the latency columns by timing both real models plus
 the fitted logistic stacker with GPU-resident batch-one inputs, 20 warmups and

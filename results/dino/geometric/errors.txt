@@ -1,0 +1,7 @@
+errors 113 of 416: missed retracts 68, missed advances 45
+group                                      cases  missed retracts  missed advances  error
+route starts forward (c60 > 0.5)             253         53 of 58         6 of 195  23.3%
+route sideways                                81         13 of 46         16 of 35  35.8%
+route starts backward (c60 < -0.5)            82          2 of 53         23 of 29  30.5%
+frame-6 tip confidence below 0.8              62         15 of 28         14 of 34  46.8%
+frame-6 tip confidence 0.8 or above          354        53 of 129        31 of 225  23.7%

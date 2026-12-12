@@ -8,9 +8,10 @@ point we get a roadmap image with the target marked, six recent X-ray frames, an
 the wire has been pushed in. The job is to say whether the expert's next move was to advance
 the wire or pull it back.
 
-Our final model is called Route-Heading. It gets 72.8% of 416 decisions right and takes
-34 ms per decision. Always answering "advance" gets 62.3%. GPT-6 Astra gets 82% but needs 3
-to 4 seconds, which is about 100 times slower.
+Our final model is called Route-Heading. It gets 72.8% of 416 decisions right, where always
+answering "advance" gets 62.3%. A decision takes 34 ms once the roadmap has been processed,
+93 ms on average over our data, and 167 ms when the roadmap is new. GPT-6 Astra gets 82%
+but needs 3 to 4 seconds, so we are between 20 and 100 times faster.
 
 [![Our poster](poster.png)](poster.pdf)
 
@@ -39,12 +40,13 @@ leads from the tip to the target.
    60 px of the route. Near +1 the target is straight ahead. Near -1 the wire has gone past
    the turn and has to come back. Around 0 the wire is aimed at the wrong branch, which is
    when operators pull back to re-aim. A logistic regression makes the call from that
-   cosine and ten other numbers: the same cosine over 30 and 100 px, which side the route
-   turns toward, the wire's angle to the target, three distances to the target, and three
-   measures of what changed since the first frame.
+   cosine and ten other numbers: the same cosine over 30 and 100 px, how far the route
+   points sideways from the wire, the wire's angle to the target, three distances to the
+   target, and three measures of what changed since the first frame.
 
-Steps 2 and 3 only run when the roadmap changes. Everything is computed from the input
-images at test time, with no human labels.
+Steps 2 and 3 only run when the roadmap changes. At test time everything is computed from
+the input images, with no human input. The only human labels in the pipeline are the
+hand-marked tips the tip finder was trained on.
 
 ## Results
 
@@ -64,7 +66,22 @@ one A100 in FP32.
 | GPT-6 Astra (from the project brief) | | 82% | | | 3 to 4 s |
 
 The 34 ms is for a decision on a roadmap we have already seen. The first decision on a new
-roadmap takes 167 ms, because the vessel mask and the route search have to run first.
+roadmap takes 167 ms, because the vessel mask and the route search have to run first. The
+roadmap changes 183 times in our 416 decisions, so averaged over the data a decision costs
+93 ms.
+
+All the latencies in the table are GPU time with the images already loaded, which is how
+the four classifiers were timed too. Ours is the sum of the stages, each timed separately.
+Reading and decoding the image files is not included, because in a real procedure the
+frames come straight from the X-ray system and not from PNG files. To check that the
+separately timed stages add up, we also ran 52 decisions from start to finish, each on a
+new roadmap, which is the worst case. Leaving out decoding, a decision took about 220 ms:
+110 ms for the vessel mask, 56 ms for the tip finder, 49 ms for the route search and 5 ms
+for everything else. That run was on a different A100 node from the table's, where the
+same stages add up to 167 ms. Decoding the three PNG files would add another 78 ms.
+
+The three VLM rows are quoted from the project brief. We could not confirm that they were
+scored on these same 416 cases.
 
 ## How we ended up with this approach
 
@@ -110,7 +127,8 @@ kept failing on some anatomies. Searching outward from the target removed the ne
 
 ## How we checked it
 
-We added the inputs one group at a time to see what each one buys.
+We scored the model with different sets of inputs to see what each one buys. The first
+row uses the target's position in the image, which the final model does not use.
 
 | Inputs | AUROC | Accuracy |
 |---|---:|---:|
@@ -124,9 +142,11 @@ We added the inputs one group at a time to see what each one buys.
 The cosine does most of the work. Six frames cost 83 ms and add nothing over two, so the
 final model uses two.
 
-The model beats always-advance in every one of the five folds, by 5.3 to 16.1 points
-overall (95% interval). When we shuffle the labels and rerun the whole thing 200 times, the
-AUROC averages 0.48, so the pipeline is not picking up something by accident. No procedure
+The model beats always-advance in each of the five folds, by 14.5, 2.8, 11.2, 14.8 and 9.7
+points. Over all 416 decisions the gain is 10.5 points, with a 95% interval of 5.3 to 16.1
+from resampling decisions. When we shuffle the labels and refit the classifier 200 times on
+the same inputs, the AUROC averages 0.48 and never goes above 0.57, so the classifier is not
+picking up something by accident. No procedure
 or image appears in both the training and test side of a fold, and every input frame comes
 before the decision it is used for. We also wrote a separate inference script that goes
 from raw image files to a decision, and it agrees with the evaluation pipeline on all 52
@@ -137,7 +157,7 @@ cases we ran it on.
 The slowest part at first was the vessel filter. The skimage version takes 2.7 s on a CPU,
 and since the roadmap changes during a procedure (183 roadmaps for 416 decisions), a
 decision after a new roadmap took almost as long as Astra. We ported the filter to the GPU,
-which brought it to 87 ms with masks that match the CPU ones (IoU 0.9997). Rewriting the
+which brought it to 87 ms with masks that match the CPU ones (IoU of at least 0.9997 on every roadmap). Rewriting the
 wire-direction filter took it from 11.3 ms to 2.6 ms.
 
 We kept a speed-up only if validation AUROC stayed within 0.01. Computing the vessel mask
@@ -150,6 +170,10 @@ precision made it 1.3 times faster, moved the tips by 0.045 px, and changed one 
 out of 416. We still report FP32, because the four classifiers were timed in FP32 and we
 wanted the comparison to be fair.
 
+The outputs behind this section and the next one are stored in
+[`results/dino/geometric/`](results/dino/geometric/): the FP16 timing and scores, the
+DINOv3 scores, the mask agreement, the end-to-end check and the error breakdown.
+
 ## What it still gets wrong
 
 Of the 113 errors, 68 are retracts we missed. In 53 of those the wire already pointed along
@@ -161,6 +185,14 @@ A few caveats on the headline number. We chose the inputs while looking at these
 cases, so there is no untouched test set, and only new cases would confirm it. We are nine
 points below Astra, and we could not confirm that Astra was scored on these same cases. The
 data is one expert on one simulator, and the labels are inferred from the recording.
+
+Two more things a careful reader should know. First, 60 of the 116 tips the tip finder
+trained on are frames from these 416 cases. They are tip positions and never decision
+labels. When we dropped every procedure the tip finder had seen a frame from, an earlier
+version of the model kept its score, but we did not repeat that check on the final model.
+Second, the dataset has a shortcut: where a decision falls within its procedure predicts
+the label with an AUROC of 0.71 without looking at any image. Our model does not use it,
+but a model that uses the order of decisions should be compared against 0.71 and not 0.50.
 
 ## Running the code
 
@@ -178,6 +210,7 @@ python route.py             # seconds: the 11 inputs for each decision
 python evaluate.py --checks # the results and ablation tables, and the checks
 python latency.py           # timing, stage by stage
 python errors.py            # the error breakdown
+python profile_stages.py    # where the time goes from image files, stage by stage
 python predict.py fit && python predict.py case <case_id>    # one decision from raw images
 ```
 
@@ -204,7 +237,8 @@ DINOv2 to locate the wire tip. Amelia focused more on using the Frangi filter to
 vessels. Nicole worked more on combining the features and using logistic regression for the
 final prediction. Saesha focused more on the inference side, including FP32 vs. FP16 and
 deciding what should run on the GPU versus the CPU. All of us ended up contributing to all
-parts, since we were working on it together.
+parts, since we were working on it together. A lot of the code was written in pairs or as a
+group, so the commit history does not show who did the work.
 
 ## References
 

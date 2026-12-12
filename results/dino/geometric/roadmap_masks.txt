@@ -1,0 +1,2 @@
+183 roadmaps for 416 decisions in 55.2s including image loading; vessel share of the grid: median 0.086
+agreement with the CPU masks cached by archive/dino_experiments/geo.py (intersection over union): median 1.0000, minimum 0.9997

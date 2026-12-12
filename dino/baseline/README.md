@@ -41,7 +41,7 @@ The finished five-fold run is on Perlmutter, readable by the m4999 group:
   summary.csv        one row, same columns as results/summary.csv
 ```
 
-Original copy: `$PSCRATCH/finalproject/standardized_results/dinov2_small` (ak2682).
+Original copy: `$PSCRATCH/finalproject/standardized_results/dinov2_small`.
 Nothing here goes into Git; the aggregate files are in `results/dino/standardized_baseline/`.
 
 `best.pt` is a dict with the same keys as the ResNet checkpoint: `weights` (full
@@ -71,6 +71,6 @@ fold. Needs `timm` (`pip install --user timm`); the timm model is built with
 `advance_probabilities` (P(advance), 0.5 threshold) in that same order, plus the
 protocol metrics, so a late-fusion ensemble can use them without running the model.
 
-The experiments in the parent folder (`dino/`) are separate from this baseline: different
+The later DINOv2 experiments, now in `archive/dino_experiments/`, are separate from this baseline: different
 head, fixed epoch count, cached features, probes, tiles and fine-tuning. See
 [`../../archive/dino_experiments/PLAN.md`](../../archive/dino_experiments/PLAN.md).

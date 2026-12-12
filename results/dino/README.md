@@ -60,3 +60,20 @@ produce result files (probes, MIL, wire probe, human check, clicked tips) are in
 Always-advance: 56.2% on pooled validation, 62.3% on pooled test and on fold 0 test.
 Model latency = preprocessed tensors on the GPU to logits; end-to-end = decoded frames in
 host memory to a decision on the CPU; batch 1, FP32, TF32 off, 20 warm-up / 100 timed.
+
+## Stored outputs of the final model
+
+`geometric/` holds the aggregate outputs behind the numbers in the main README. Nothing in
+it is per case.
+
+| File | What it is |
+|---|---|
+| `summary.json` | Results table, ablation, checks and stage-by-stage latency (`evaluate.py --checks`, `latency.py`) |
+| `errors.txt` | Error breakdown (`errors.py`) |
+| `precision_latency.json` | Tip finder timed in FP32 and FP16 (`latency.py --compare-precision`) |
+| `evaluate_fp16.txt`, `fp16_tip_shift.txt` | Scores with the tip finder in FP16, and how far the tips moved |
+| `evaluate_dinov3.txt`, `evaluate_dinov3-512.txt` | Scores with DINOv3 as the tip finder's backbone |
+| `roadmap_masks.txt` | Agreement of the GPU vessel masks with the CPU ones (`roadmap.py`) |
+| `predict_check.txt` | The inference script against the evaluation pipeline on 52 cases (`predict.py check`) |
+| `end_to_end_profile.txt` | Time per stage from image files, worst case (`profile_stages.py`) |
+| `accuracy_vs_latency.svg`, `.png` | The comparison plot (`plot.py`) |
