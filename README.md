@@ -15,8 +15,6 @@ but needs 3 to 4 seconds, so we are between 20 and 100 times faster.
 
 [![Our poster](poster.png)](poster.pdf)
 
-The full-size poster is [`poster.pdf`](poster.pdf).
-
 ## How Route-Heading works
 
 The idea is simple. If the way to the target lies ahead of the wire, keep pushing. If it
@@ -43,6 +41,21 @@ leads from the tip to the target.
    cosine and ten other numbers: the same cosine over 30 and 100 px, how far the route
    points sideways from the wire, the wire's angle to the target, three distances to the
    target, and three measures of what changed since the first frame.
+
+The 11 inputs, with their names in the code:
+
+| Group | Input | What it measures |
+|---|---|---|
+| Aim | `c60` | Cosine between the wire's direction and the first 60 px of the route |
+| Aim | `c30`, `c100` | The same cosine over the first 30 px and the first 100 px |
+| Aim | `s60` | How far sideways the route points from the wire, from 0 to 1 (it does not say left or right) |
+| Aim | `cgoal` | Cosine between the wire's direction and the straight line to the target |
+| Distance | `d6` | Straight-line distance from the tip to the target |
+| Distance | `geod` | Distance from the tip to the target along the route |
+| Distance | `detour` | The route distance divided by the straight-line distance |
+| Change | `geod_prog` | How much closer along the route the tip got since the first frame |
+| Change | `eu` | How far the tip moved since the first frame |
+| Change | `push` | How far the wire was pushed in since the first frame |
 
 Steps 2 and 3 only run when the roadmap changes. At test time everything is computed from
 the input images, with no human input. The only human labels in the pipeline are the
@@ -214,8 +227,11 @@ python profile_stages.py    # where the time goes from image files, stage by sta
 python predict.py fit && python predict.py case <case_id>    # one decision from raw images
 ```
 
-The trained weights are not in the repo because they come from the private data. They are
-small, and the first command rebuilds them in about a minute.
+The trained weights are not in this public repo because they come from the private data.
+Our course submission includes them in `code/weights/`. The scripts look for them in
+`$PSCRATCH/finalproject/dino/geometric/` on Perlmutter, so either copy `heads.pt` and
+`classifier.json` there and skip the first command, or run it and rebuild them in about a
+minute.
 
 ## What's in the repo
 
@@ -248,3 +264,4 @@ group, so the commit history does not show who did the work.
 - Frangi et al. (1998). Multiscale vessel enhancement filtering. MICCAI.
 - Guo et al. (2019). DeepCenterline. arXiv:1903.10481.
 - He et al. (2016), Howard et al. (2019), Wang et al. (2024) for ResNet, MobileNetV3 and RepViT.
+- Project Waldo (n.d.). Building physical intelligence for endovascular surgery. [projectwaldo.ai](https://projectwaldo.ai)
