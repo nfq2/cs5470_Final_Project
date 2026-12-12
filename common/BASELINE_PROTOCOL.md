@@ -1,6 +1,6 @@
 # Shared architecture baseline protocol
 
-Use this protocol for the midpoint comparison of ResNet-18,
+This is the protocol we used for the midpoint comparison of ResNet-18,
 MobileNetV3-Small, RepViT-M0.9, and DINO. `protocol.py` is the source of truth
 for the exact values. Each model owner adapts their own folder to this interface;
 the common code does not implement or alter their architecture.

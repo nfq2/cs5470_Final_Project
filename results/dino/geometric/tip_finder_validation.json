@@ -1,0 +1,21 @@
+{
+ "note": "Tip finder validation on 65 hand-marked frames (35 cases) from recordings held out of its training. Aggregates only.",
+ "dinov2_448_reported": {
+  "median_px": 4.9554439261045164,
+  "within_20px": 0.8769230769230769,
+  "f6_median_px": 4.36389715539358,
+  "f1_median_px": 6.491906567207341
+ },
+ "dinov3_448": {
+  "median_px": 8.554310786975334,
+  "within_20px": 0.8153846153846154,
+  "f6_median_px": 6.874401011506264,
+  "f1_median_px": 9.648209325444359
+ },
+ "dinov3_512": {
+  "median_px": 7.533952401782364,
+  "within_20px": 0.8461538461538461,
+  "f6_median_px": 5.964713967955459,
+  "f1_median_px": 11.010448368774998
+ }
+}

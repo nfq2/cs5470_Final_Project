@@ -1,7 +1,8 @@
 # DINOv2 track: dated lab notebook
 
 Status: archived. This is the working notebook as it was written, kept for the record; the
-final model and its numbers are in `dino/geometric/`. Midpoint was Mon Nov 9; final was Dec 7.
+final model and its numbers are in `dino/geometric/`. Some one-off scripts and notebooks it
+names were never committed. Midpoint was Mon Nov 9; final was Dec 7.
 
 ## Goal
 

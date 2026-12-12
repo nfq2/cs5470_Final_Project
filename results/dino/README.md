@@ -15,7 +15,7 @@ loader snippet are in [`dino/baseline/README.md`](../../dino/baseline/README.md)
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | pooled test | 416 | 61.5% | 98.1% | 1.3% | 49.7% | 0.490 | 62.3% | 29.0 ms (A100-40GB) |
 
-## Geometric pipeline (`geometric/`)
+## Route-Heading, the final model (`geometric/`)
 
 Code and description in [`dino/geometric/`](../../dino/geometric/README.md). Tip locator on
 frozen DINOv2-S, vessel mask and minimum-cost path from the roadmap, wire heading, logistic
@@ -73,7 +73,8 @@ it is per case.
 | `precision_latency.json` | Tip finder timed in FP32 and FP16 (`latency.py --compare-precision`) |
 | `evaluate_fp16.txt`, `fp16_tip_shift.txt` | Scores with the tip finder in FP16, and how far the tips moved |
 | `evaluate_dinov3.txt`, `evaluate_dinov3-512.txt` | Scores with DINOv3 as the tip finder's backbone |
+| `tip_finder_validation.json` | Tip position error for DINOv2 and both DINOv3 variants (`locator.py train`) |
 | `roadmap_masks.txt` | Agreement of the GPU vessel masks with the CPU ones (`roadmap.py`) |
 | `predict_check.txt` | The inference script against the evaluation pipeline on 52 cases (`predict.py check`) |
-| `end_to_end_profile.txt` | Time per stage from image files, worst case (`profile_stages.py`) |
+| `end_to_end_profile.txt` | All 416 decisions run start to finish from image files, timed by stage (`profile_stages.py`) |
 | `accuracy_vs_latency.svg`, `.png` | The comparison plot (`plot.py`) |

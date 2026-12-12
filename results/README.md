@@ -7,35 +7,25 @@ example, `0.75` means 75%). The Route-Heading latency is the sum of its stages f
 roadmap that has already been processed; the full breakdown is in
 [`dino/geometric/summary.json`](dino/geometric/summary.json).
 
-Each model may also have a subfolder containing its raw evaluation output and
-training history. Do not add datasets or large model checkpoints to Git.
+Each model also has a subfolder with its raw evaluation output and, for the classifiers,
+its training history:
 
-Pairwise logistic-stacking results live in `../ensemble/results/`. All six pairs
-of the four classifiers are there, and none is better than chance on the test
-cases (AUROC 0.49 to 0.52).
+| Folder | Contents |
+|---|---|
+| [`dino/geometric/`](dino/README.md) | Route-Heading, the final model: results, checks, latency, error breakdown |
+| [`resnet_baseline/`](resnet_baseline/README.md) | ResNet-18 midpoint classifier |
+| [`mobilenet_baseline/`](mobilenet_baseline/README.md) | MobileNetV3-Small midpoint classifier |
+| `repvit_baseline/` | RepViT-M0.9 midpoint classifier |
+| [`dino/standardized_baseline/`](dino/README.md) | DINOv2-S midpoint classifier |
+| [`dino/experiments/`](dino/README.md) | DINOv2 follow-up experiments after the midpoint |
 
-The completed standardized ResNet baseline is in
-[`resnet_baseline/`](resnet_baseline/). Its `summary.csv` is ready for the
-four-architecture comparison, and `training_history.csv` contains all epoch-level
-values needed for learning-curve graphs.
+Pairwise logistic-stacking results live in [`../ensemble/results/`](../ensemble/results/README.md).
+All six pairs of the four classifiers are there, and none is better than chance on the
+test cases (AUROC 0.49 to 0.52).
 
-The standardized MobileNet results are in
-[`mobilenet_baseline/`](mobilenet_baseline/). Its `summary.csv` reports
-pooled metrics from five existing checkpoints re-evaluated without retraining.
-The fold table preserves the earlier measurements, and `training_history.csv`
-contains all 100 epoch summaries.
-
-## Midpoint classifier results
-
-`resnet_baseline/` contains Saesha's official standardized five-fold baseline.
-It uses a frozen ImageNet-pretrained backbone, dropout 0.3, no class weighting,
-and per-fold checkpoint selection by minimum validation loss. It excludes all
-later optimization and ensemble experiments.
-
-The reported latency is a batch-one FP32 forward pass for seven images and the
-insertion-depth/time history. Inputs were already on the GPU, so data loading,
-preprocessing, CPU-to-GPU transfer, and startup are excluded.
-
-The pooled baseline reports for MobileNet, ResNet, RepViT, and DINOv2 use
-an A100-SXM4-40GB. Use those matched measurements for the comparison. Check
-the `gpu` column before including results from other experiments.
+The four midpoint classifiers were trained and scored under one protocol
+([`common/BASELINE_PROTOCOL.md`](../common/BASELINE_PROTOCOL.md)): frozen pretrained backbone,
+dropout 0.3, no class weighting, and the checkpoint with the lowest validation loss in each
+fold. Their latency is a batch-one FP32 forward pass on an A100-SXM4-40GB with the inputs
+already on the GPU, so loading, preprocessing and transfer are excluded. Route-Heading was
+timed on the same GPU model.

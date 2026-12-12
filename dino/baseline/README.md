@@ -1,5 +1,8 @@
 # DINOv2-S standardized baseline
 
+Status: one of the four midpoint classifiers. It is kept as a baseline row in the final
+results table; the final model is in [`dino/geometric/`](../../dino/geometric/README.md).
+
 Implements [`common/BASELINE_PROTOCOL.md`](../../common/BASELINE_PROTOCOL.md) for
 DINOv2-S (`vit_small_patch14_dinov2.lvd142m`, timm). Same interface and classifier as
 `resnet/`; only the backbone differs.

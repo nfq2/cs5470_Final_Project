@@ -1,8 +1,11 @@
-NVIDIA A100-PCIE-40GB; 52 cases from image files, FP32; 52 of them needed a new roadmap
-   decode_2_frames        median    52.3 ms   (n=52)
-   tip_finder             median    55.6 ms   (n=52)
-   roadmap_decode         median    25.9 ms   (n=52)
-   vessel_mask            median   109.7 ms   (n=52)
-   route_search           median    49.1 ms   (n=52)
-   heading_and_features   median     4.9 ms   (n=52)
-   total, new roadmap: median 296.6 ms (n=52)
+NVIDIA A100-PCIE-40GB; 416 cases from image files, FP32; 183 of them needed a new roadmap
+   decode_2_frames        median    61.6 ms   (n=416)
+   tip_finder             median    43.3 ms   (n=416)
+   roadmap_decode         median    30.0 ms   (n=183)
+   vessel_mask            median   109.6 ms   (n=183)
+   route_search           median    50.5 ms   (n=183)
+   heading_and_features   median     4.9 ms   (n=416)
+per decision, start to finish, without decoding the PNG files:
+   roadmap already processed: median 48.5 ms (n=233), decoding adds 61.1 ms
+   new roadmap:               median 210.7 ms (n=183), decoding adds 92.4 ms
+   all decisions:             mean 121.9 ms, median 59.9 ms (n=416)

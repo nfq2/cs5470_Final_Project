@@ -1,12 +1,14 @@
 # ResNet-18 baseline
 
+Status: one of the four midpoint classifiers. It is kept as a baseline row in the final
+results table; the final model is in [`dino/geometric/`](../dino/geometric/README.md).
+
 The standardized four-architecture baseline is defined in
 [`../common/BASELINE_PROTOCOL.md`](../common/BASELINE_PROTOCOL.md). The defaults
 in this folder implement that protocol for ResNet-18. Run all five folds with
 the common runner; do not select the best fold.
 
 Four Python files. You allocate the GPU and run each step yourself.
-This replaces the previous larger starter package; it is a separate, simpler version.
 
 ## What each file does
 

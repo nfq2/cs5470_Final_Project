@@ -11,9 +11,9 @@ the wire or pull it back.
 Our final model is called Route-Heading. It gets 72.8% of 416 decisions right, where always
 answering "advance" gets 62.3%. A decision takes 34 ms once the roadmap has been processed,
 93 ms on average over our data, and 167 ms when the roadmap is new. GPT-6 Astra gets 82%
-but needs 3 to 4 seconds, so we are between 20 and 100 times faster.
+but needs 3 to 4 seconds, so we are roughly 15 to 100 times faster.
 
-[![Our poster](poster.png)](poster.pdf)
+![Our poster](poster.png)
 
 ## How Route-Heading works
 
@@ -57,9 +57,9 @@ The 11 inputs, with their names in the code:
 | Change | `eu` | How far the tip moved since the first frame |
 | Change | `push` | How far the wire was pushed in since the first frame |
 
-Steps 2 and 3 only run when the roadmap changes. At test time everything is computed from
-the input images, with no human input. The only human labels in the pipeline are the
-hand-marked tips the tip finder was trained on.
+Steps 2 and 3 only run when the roadmap changes. The target's position is given with each
+case. Everything else is computed from the images at test time, with no human input. The
+only human labels in the pipeline are the hand-marked tips the tip finder was trained on.
 
 ## Results
 
@@ -78,6 +78,8 @@ one A100 in FP32.
 | GPT-5.6 (from the project brief) | | 65% | | | |
 | GPT-6 Astra (from the project brief) | | 82% | | | 3 to 4 s |
 
+![Accuracy against latency for every model](results/dino/geometric/accuracy_vs_latency.png)
+
 The 34 ms is for a decision on a roadmap we have already seen. The first decision on a new
 roadmap takes 167 ms, because the vessel mask and the route search have to run first. The
 roadmap changes 183 times in our 416 decisions, so averaged over the data a decision costs
@@ -86,12 +88,16 @@ roadmap changes 183 times in our 416 decisions, so averaged over the data a deci
 All the latencies in the table are GPU time with the images already loaded, which is how
 the four classifiers were timed too. Ours is the sum of the stages, each timed separately.
 Reading and decoding the image files is not included, because in a real procedure the
-frames come straight from the X-ray system and not from PNG files. To check that the
-separately timed stages add up, we also ran 52 decisions from start to finish, each on a
-new roadmap, which is the worst case. Leaving out decoding, a decision took about 220 ms:
-110 ms for the vessel mask, 56 ms for the tip finder, 49 ms for the route search and 5 ms
-for everything else. That run was on a different A100 node from the table's, where the
-same stages add up to 167 ms. Decoding the three PNG files would add another 78 ms.
+frames come straight from the X-ray system and not from PNG files.
+
+To check that the separately timed stages add up, we also ran all 416 decisions from start
+to finish, one after another in dataset order. Leaving out decoding, a decision took 49 ms
+when its roadmap was already processed (233 decisions) and 211 ms when the roadmap was new
+(183 decisions), for an average of 122 ms. That run was on a different A100 model from the
+table's, so the numbers are not the same as the 34, 167 and 93 ms above, but the stages keep
+the same order: on a new roadmap it is 110 ms for the vessel mask, 51 ms for the route
+search, 43 ms for the tip finder and 5 ms for the rest. Decoding the PNG files would add
+about 60 ms per decision, or 90 ms when there is a new roadmap to read as well.
 
 The three VLM rows are quoted from the project brief. We could not confirm that they were
 scored on these same 416 cases.
@@ -148,16 +154,16 @@ row uses the target's position in the image, which the final model does not use.
 | Target position and depth change, no image | 0.550 | 61.3% |
 | Tip-to-target distance | 0.627 | 64.2% |
 | Wire-vs-route cosine alone | 0.716 | 70.0% |
-| All 11 inputs, last frame only | 0.760 | 69.7% |
-| All 11 inputs, first and last frame | 0.769 | 72.8% |
-| All inputs, all six frames | 0.772 | 72.8% |
+| The 8 inputs from the last frame | 0.760 | 69.7% |
+| All 11 inputs, first and last frame (the final model) | 0.769 | 72.8% |
+| 14 inputs, all six frames | 0.772 | 72.8% |
 
 The cosine does most of the work. Six frames cost 83 ms and add nothing over two, so the
 final model uses two.
 
-The model beats always-advance in each of the five folds, by 14.5, 2.8, 11.2, 14.8 and 9.7
-points. Over all 416 decisions the gain is 10.5 points, with a 95% interval of 5.3 to 16.1
-from resampling decisions. When we shuffle the labels and refit the classifier 200 times on
+The model beats always-advance in each of the five folds, by 14.5, 2.8, 11.3, 14.8 and 9.8
+points. Over all 416 decisions the gain is 10.6 points, with a 95% interval of 5.3 to 16.1
+from resampling decisions, or 4.7 to 16.8 from resampling whole procedures. When we shuffle the labels and refit the classifier 200 times on
 the same inputs, the AUROC averages 0.48 and never goes above 0.57, so the classifier is not
 picking up something by accident. No procedure
 or image appears in both the training and test side of a fold, and every input frame comes
@@ -178,10 +184,11 @@ at a third of the resolution was faster but dropped AUROC from 0.780 to 0.766, s
 it out. Swapping the backbone for DINOv3 made the tip finder worse (7.5 px error or more,
 against 5.0), so we stayed with DINOv2.
 
-The tip finder is 31 of the 34 ms, which made it the obvious place to try FP16. Half
-precision made it 1.3 times faster, moved the tips by 0.045 px, and changed one decision
-out of 416. We still report FP32, because the four classifiers were timed in FP32 and we
-wanted the comparison to be fair.
+The tip finder is 31 of the 34 ms, which made it the obvious place to try FP16. On two
+frames, half precision made it 1.3 times faster and moved the tips by 0.045 px. Accuracy
+went from 72.8% to 73.1%, which is one decision. On a single frame FP16 was slower than
+FP32, so it only pays off with two frames or more. We still report FP32, because the four
+classifiers were timed in FP32 and we wanted the comparison to be fair.
 
 The outputs behind this section and the next one are stored in
 [`results/dino/geometric/`](results/dino/geometric/): the FP16 timing and scores, the
@@ -202,7 +209,8 @@ data is one expert on one simulator, and the labels are inferred from the record
 Two more things a careful reader should know. First, 60 of the 116 tips the tip finder
 trained on are frames from these 416 cases. They are tip positions and never decision
 labels. When we dropped every procedure the tip finder had seen a frame from, an earlier
-version of the model kept its score, but we did not repeat that check on the final model.
+version of the model scored a little lower but stayed well above chance. We did not repeat
+that check on the final model.
 Second, the dataset has a shortcut: where a decision falls within its procedure predicts
 the label with an AUROC of 0.71 without looking at any image. Our model does not use it,
 but a model that uses the order of decisions should be compared against 0.71 and not 0.50.
@@ -211,7 +219,9 @@ but a model that uses the order of decisions should be compared against 0.71 and
 
 The dataset is private and has to stay on Perlmutter, so the code runs there. Setup is in
 [`common/DATA_SETUP.md`](common/DATA_SETUP.md), and the steps below are described in more
-detail in [`dino/geometric/README.md`](dino/geometric/README.md).
+detail in [`dino/geometric/README.md`](dino/geometric/README.md). The packages and versions
+are in [`dino/geometric/requirements.txt`](dino/geometric/requirements.txt); the Perlmutter
+module below provides all of them.
 
 ```bash
 module load pytorch/2.8.0 && export HF_HOME=$PSCRATCH/huggingface OMP_NUM_THREADS=1
@@ -224,14 +234,20 @@ python evaluate.py --checks # the results and ablation tables, and the checks
 python latency.py           # timing, stage by stage
 python errors.py            # the error breakdown
 python profile_stages.py    # where the time goes from image files, stage by stage
+python -m unittest discover -s tests    # checks of the route and decision code on drawn scenes, no data needed
 python predict.py fit && python predict.py case <case_id>    # one decision from raw images
 ```
 
 The trained weights are not in this public repo because they come from the private data.
-Our course submission includes them in `code/weights/`. The scripts look for them in
-`$PSCRATCH/finalproject/dino/geometric/` on Perlmutter, so either copy `heads.pt` and
-`classifier.json` there and skip the first command, or run it and rebuild them in about a
-minute.
+Our course submission includes them in `code/weights/`. The scripts look for them in the
+work folder on Perlmutter, so to use them, copy them there from the `code/` folder and skip `locator.py train` and
+`predict.py fit`:
+
+```bash
+mkdir -p $PSCRATCH/finalproject/dino/geometric && cp weights/heads.pt weights/classifier.json $PSCRATCH/finalproject/dino/geometric/
+```
+
+Without them, `locator.py train` rebuilds the tip finder in about a minute.
 
 ## What's in the repo
 
@@ -247,14 +263,13 @@ minute.
 ## Who did what
 
 We worked on the project very collaboratively and were usually sitting together, discussing
-ideas, testing things, and making decisions as a team. We all contributed across the
-project, but each person had one area they focused on more. Akhil focused mostly on using
-DINOv2 to locate the wire tip. Amelia focused more on using the Frangi filter to map the
-vessels. Nicole worked more on combining the features and using logistic regression for the
-final prediction. Saesha focused more on the inference side, including FP32 vs. FP16 and
-deciding what should run on the GPU versus the CPU. All of us ended up contributing to all
-parts, since we were working on it together. A lot of the code was written in pairs or as a
-group, so the commit history does not show who did the work.
+ideas, testing things, and making decisions as a team. Each person had one area they
+focused on more. Akhil focused mostly on using DINOv2 to locate the wire tip. Amelia focused
+more on using the Frangi filter to map the vessels. Nicole worked more on combining the
+features and using logistic regression for the final prediction. Saesha focused more on the
+inference side, including FP32 vs. FP16 and deciding what should run on the GPU versus the
+CPU. A lot of the code was written in pairs or as a group, so all of us ended up
+contributing to all parts.
 
 ## References
 
