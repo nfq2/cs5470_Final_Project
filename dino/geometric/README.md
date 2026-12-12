@@ -1,6 +1,6 @@
-# Geometric pipeline
+# Route-Heading (the geometric pipeline)
 
-Our final model, called Route-Heading on the poster. It does not classify image features.
+Our final model. It does not classify image features.
 It finds the wire tip, measures which way the wire points, and asks one geometric question:
 **does the cheapest route from the tip to the target start forward along the wire, or back
 along it?** Everything at test time is computed from the seven input images. No vessel tree,
@@ -20,8 +20,8 @@ Pooled over the five folds, test groups, 416 decisions (A100-SXM4-40GB, FP32):
 | 6 frames | 0.780 | 0.772 (0.72-0.82) | 72.8% | 82% | 58% | 83.3 ms | 216 ms |
 
 The two-frame model is the one to quote. Reference points from the project brief: GPT-6
-Astra 82% at 3-4 s per decision, best open-weight VLM 56% at about a minute, and 77% for
-people on 30 cases. Whether Astra's number was measured on these 416 decisions is unconfirmed.
+Astra 82% at 3-4 s per decision, best open-weight VLM 56% at about a minute. One of us judging by eye got 17
+of 22 cases right (77%). Whether Astra's number was measured on these 416 decisions is unconfirmed.
 
 Aggregate numbers are in [`results/dino/geometric/summary.json`](../../results/dino/geometric/summary.json).
 The reasoning and every experiment that led here are in [`../../archive/dino_experiments/PLAN.md`](../../archive/dino_experiments/PLAN.md).
@@ -82,8 +82,8 @@ The poster and the main README call this model "Route-Heading".
 Everything is written to `$PSCRATCH/finalproject/dino/geometric/`. Training needs the click
 files in `$PSCRATCH/finalproject/dino/geo/` (`tips_clicked.json` for training,
 `tips_clicked_fresh.json` for validation) and the advisor's labels in
-`/global/cfs/cdirs/m4999/studentdata/CS5470-long-horizon/`. The clicks are in Akhil's
-scratch; ask for a copy before retraining. Only aggregate numbers leave Perlmutter: tips,
+`/global/cfs/cdirs/m4999/studentdata/CS5470-long-horizon/`. The click files are labels on the
+private data, so they are not in the repo. Only aggregate numbers leave Perlmutter: tips,
 masks, features and click files are per-case data and stay there.
 
 Experiment switches (environment variables, see `paths.py`): `TIP_BACKBONE=dinov3` or
@@ -101,7 +101,7 @@ wire heading (11 ms instead of 2.6 ms, validation AUROC 0.783 instead of 0.780).
 - Every fold beats always-advance: test AUROC 0.82 / 0.66 / 0.79 / 0.80 / 0.76, accuracy
   76.8 / 59.7 / 73.2 / 76.5 / 75.6% against 62.3 / 56.9 / 62.0 / 61.7 / 65.9%.
 - Accuracy minus always-advance over all 416: +5.3 to +16.1 points (paired bootstrap over
-  decisions, 95%).
+  decisions, 95%), or +4.7 to +16.8 resampling whole procedures.
 - Labels shuffled and the classifier refitted in every fold, 200 times, on the same cached
   inputs: AUROC mean 0.48, maximum 0.57.
 - An advance and a retract from the same procedure share the target and the anatomy. The
@@ -117,7 +117,8 @@ wire heading (11 ms instead of 2.6 ms, validation AUROC 0.783 instead of 0.780).
   missed advances.
 - **Tip labels overlap test folds.** 60 of the locator's training tips are frames of cases
   that appear in some test fold. They are tip positions, never decision labels. Dropping
-  every episode the locator saw a frame from left the score unchanged on the earlier model.
+  every episode the locator saw a frame from cost the earlier model a little, and it stayed
+  well above chance. The check was not repeated on the final model.
 - **Speed-ups that cost accuracy were rejected.** Computing the vessel mask at 1/3
   resolution dropped validation AUROC to 0.766.
 - **Dataset shortcut, not used.** A case's position within its episode predicts the label
@@ -125,7 +126,7 @@ wire heading (11 ms instead of 2.6 ms, validation AUROC 0.783 instead of 0.780).
 
 ## What it builds on
 
-- DINOv2 (Oquab et al., 2023): frozen backbone, multi-layer features for dense prediction.
+- DINOv2 (Oquab et al., 2024): frozen backbone, multi-layer features for dense prediction.
 - FM-OSD (Miao et al., 2024): few-shot landmark detection on a frozen encoder, coarse to fine.
 - Integral pose regression (Sun et al., 2018): soft-argmax decoding of a heatmap.
 - Frangi et al., 1998: vesselness filter, used for the vessel mask and the wire heading.

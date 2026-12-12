@@ -1,4 +1,4 @@
-# MobileNetV3-Small — Initial Baseline Results
+# MobileNetV3-Small midpoint baseline results
 
 ## Method
 

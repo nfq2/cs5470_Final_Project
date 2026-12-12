@@ -1,5 +1,10 @@
 # Ensemble artifact handoff
 
+Status: this is the midpoint plan for the pairwise ensembles, kept as written. We carried
+it out through the pair comparison and stopped there, because none of the six pairs was
+better than chance. No pair was selected and the final model is not an ensemble. See
+[`ensemble/results/README.md`](../ensemble/results/README.md).
+
 This checklist applies to ResNet-18, MobileNetV3-Small, RepViT-M0.9, and DINOv2.
 Aggregate CSV files are for plots; ensemble training instead uses case-level
 prediction JSON files and trained checkpoints. Those artifacts stay on

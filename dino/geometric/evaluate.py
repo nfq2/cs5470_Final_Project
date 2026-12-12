@@ -125,6 +125,12 @@ if __name__ == "__main__":
                                             "always_advance": r["always_advance_accuracy"]})
         gain = lambda i: float(np.mean((p[i] >= 0.5) == y[i]) - np.mean(y[i] == 1))      # noqa: E731
         checks["accuracy_minus_always_advance_ci95"] = bootstrap(gain, len(y), seed=1)
+        # The same interval resampling whole procedures, since decisions from one procedure are not independent.
+        episode_of = np.array([cases[j]["episode"] for j in order])
+        groups = [np.flatnonzero(episode_of == e) for e in sorted(set(episode_of))]
+        erng = np.random.default_rng(1)
+        draws = [gain(np.concatenate([groups[g] for g in erng.integers(0, len(groups), len(groups))])) for _ in range(2000)]
+        checks["accuracy_minus_always_advance_ci95_by_episode"] = [float(v) for v in np.percentile(draws, [2.5, 97.5])]
         rng = np.random.default_rng(1)
         null = []
         for _ in range(200):
@@ -150,6 +156,8 @@ if __name__ == "__main__":
         print(f"checks on '{name}':")
         for row in checks["per_fold_test"]:
             print(f"   fold {row['fold']}: n={row['n']:3d} AUROC {row['auroc']:.3f} accuracy {row['accuracy']:.3f} always-advance {row['always_advance']:.3f}")
+        elow, ehigh = checks["accuracy_minus_always_advance_ci95_by_episode"]
+        print(f"   accuracy minus always-advance, resampling {len(groups)} procedures: {elow:+.3f} to {ehigh:+.3f}")
         low, high = checks["accuracy_minus_always_advance_ci95"]
         print(f"   accuracy minus always-advance: {low:+.3f} to {high:+.3f}; label-permutation null AUROC mean "
               f"{checks['label_permutation_null_auroc']['mean']:.3f}, max {checks['label_permutation_null_auroc']['max']:.3f}; "

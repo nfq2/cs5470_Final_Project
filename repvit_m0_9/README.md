@@ -1,22 +1,29 @@
-# Standardized midpoint baseline (current default)
+# RepViT-M0.9 baseline
 
-## Shared results on Perlmutter
+Status: one of the four midpoint classifiers. It is kept as a baseline row in the final
+results table; the final model is in [`dino/geometric/`](../dino/geometric/README.md).
 
-Shared handoff destination for Nicole's standardized five-fold run:
+The first part of this file is the standardized run that the results table uses. The
+second part is the longer record of the diagnostics we ran on this model.
+
+## Standardized midpoint baseline
+
+### Shared results on Perlmutter
+
+The standardized five-fold run is stored at:
 
 ```text
 /global/cfs/cdirs/m4999/waldo_shared/standardized_results/repvit_m0_9_nicoleq_20261107_144656
 ```
 
-Each directory `fold0` through `fold4` should contain `best.pt`,
+Each directory `fold0` through `fold4` contains `best.pt`,
 `validation.json`, and `test.json`. Both JSON files include `case_indices`,
 `labels`, and `advance_probabilities`. `best.pt` is selected by minimum
-validation loss within each fold. Copy completion and group access must be
-confirmed on Perlmutter; this path is the designated handoff destination.
+validation loss within each fold.
 
-## Training and evaluation
+### Training and evaluation
 
-`train.py` now defaults to `common.protocol`: pretrained frozen RepViT-M0.9,
+`train.py` defaults to `common.protocol`: pretrained frozen RepViT-M0.9,
 frozen BatchNorm statistics, full 448×448 images with ImageNet normalization,
 seven image embeddings plus train-normalized depth-then-time history,
 128-unit ReLU head, dropout 0.3, Adam at 0.001 with zero weight decay,
@@ -54,11 +61,11 @@ supply `--image-size 224` where applicable. Experiment mode retains AdamW with
 weight decay 0.0001. Standardized runs cannot enable fine-tuning, weighted loss,
 random initialization or warm starts.
 
-# RepViT-M0.9 — Nicole
+## Implementation and diagnostics
 
 ## Short-horizon data loader
 
-This folder contains Nicole's RepViT-M0.9 implementation. Run the commands below
+This folder contains the RepViT-M0.9 implementation. Run the commands below
 from this folder (`cd repvit_m0_9` from the repository root). Model construction,
 training, and evaluation scripts are included.
 

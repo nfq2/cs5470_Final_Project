@@ -1,0 +1,7 @@
+# Versions the reported numbers were produced with (Perlmutter, `module load pytorch/2.8.0`).
+torch==2.8.0
+timm==1.0.31
+scikit-image==0.25.2
+scipy==1.16.2
+numpy==2.1.2
+pillow==11.3.0

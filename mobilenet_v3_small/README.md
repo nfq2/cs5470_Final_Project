@@ -1,6 +1,9 @@
-# MobileNetV3-Small — Amelia
+# MobileNetV3-Small baseline
 
-This first baseline adapts `finalproject/resnet/`. It keeps fold 0, full-image
+Status: one of the four midpoint classifiers. It is kept as a baseline row in the final
+results table; the final model is in [`dino/geometric/`](../dino/geometric/README.md).
+
+This baseline adapts `finalproject/resnet/`. It keeps fold 0, full-image
 448x448 resizing and ImageNet normalization, seven ordered image features plus
 12 history values (depths then times), a 128-unit ReLU/dropout-0.3 classifier,
 20 epochs, batch size 8, Adam at 0.001, seed 42, and unweighted cross entropy.
@@ -15,12 +18,11 @@ features per image rather than ResNet's 512; the new classifier input is adjuste
 The goal has a separate position before the six chronological history frames.
 MobileNet's standard ImageNet crop recipe is deliberately replaced by the same
 full-image resize as the team's ResNet baseline. This does not establish that
-448 pixels preserves enough guidewire detail; inspect visibility on Perlmutter.
+448 pixels preserves enough guidewire detail.
 
 Code is in this folder; the dataset and derived outputs must stay on Perlmutter
 outside the repository. Scripts require PyTorch, torchvision and Pillow, e.g.
-the existing team's `module load pytorch/2.8.0` environment. GPU training and
-accuracy/latency on the real dataset must be verified on Perlmutter.
+the team's `module load pytorch/2.8.0` environment.
 
 ## 1. Prepare on a Perlmutter login node
 
@@ -78,13 +80,11 @@ Latency matches the ResNet script: batch one, all seven encodings and classifier
 FP32 with TF32 disabled, 20 warmups and 100 synchronized timed repetitions of the
 first example. Inputs are already on the GPU; excludes disk loading, resize,
 normalization, transfer, startup and returning the action to CPU. This is forward
-latency, not end-to-end latency. RepViT uses a different timing protocol and
-resolution by default; coordinate comparisons. Record GPU type.
+latency, not end-to-end latency. Record the GPU type.
 
 For other folds, use `--fold 1` through `--fold 4` with new output directories,
-starting fresh each time. Agree the cross-fold tuning/reporting protocol with
-teammates before using test results; validation across folds can reuse episodes
-that another fold holds out for testing.
+starting fresh each time. The five-fold numbers in the results table follow
+[`common/BASELINE_PROTOCOL.md`](../common/BASELINE_PROTOCOL.md).
 
 ## Predict one case
 
