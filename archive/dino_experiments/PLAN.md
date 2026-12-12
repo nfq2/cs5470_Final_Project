@@ -115,7 +115,7 @@ tuning starts from it.
 | Augmentation | None |
 | Seeds | 1 for midpoint; 3 during tuning |
 
-Cached features rule out per-epoch augmentation; see `docs/adr/0001-cache-frozen-features.md`.
+Cached features rule out per-epoch augmentation.
 
 ## Perlmutter layout
 

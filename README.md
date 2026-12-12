@@ -260,7 +260,7 @@ Without them, `locator.py train` rebuilds the tip finder in about a minute.
 | [`ensemble/`](ensemble/README.md) | Pairs of those classifiers combined |
 | [`common/`](common/BASELINE_PROTOCOL.md) | Shared data loading, folds, metrics and timing, so every model is scored the same way |
 | [`results/`](results/README.md) | The numbers behind the tables and plots |
-| [`archive/`](archive/README.md) | Experiments that did not make it into the final model, and our dated lab notebook |
+| [`archive/`](archive/README.md) | The DINOv2 experiments that led to the final model, and our dated lab notebook |
 
 ## Who did what
 
@@ -270,8 +270,8 @@ focused on more. Akhil focused mostly on using DINOv2 to locate the wire tip. Am
 more on using the Frangi filter to map the vessels. Nicole worked more on combining the
 features and using logistic regression for the final prediction. Saesha focused more on the
 inference side, including FP32 vs. FP16 and deciding what should run on the GPU versus the
-CPU. A lot of the code was written in pairs or as a group, so all of us ended up
-contributing to all parts.
+CPU. A lot of the work was done in pairs or as a group, so all of us ended up contributing
+to all parts.
 
 ## References
 
