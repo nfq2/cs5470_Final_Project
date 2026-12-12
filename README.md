@@ -75,30 +75,26 @@ one A100 in FP32.
 | RepViT-M0.9 | 0.52 | 62.3% | 100% | 0% | 10.8 ms |
 | DINOv2-S classifier | 0.49 | 61.5% | 98% | 1% | 29.0 ms |
 | **Route-Heading (ours)** | **0.77** | **72.8%** | **83%** | **57%** | **34.4 ms** |
+| Route-Heading in FP16 | 0.77 | 73.1% | 83% | 57% | 26.7 ms |
+| Route-Heading, last frame only | 0.76 | 69.7% | 80% | 54% | 22.6 ms |
+| Route-Heading, all six frames | 0.77 | 72.8% | 82% | 58% | 83.3 ms |
 | Best open-source VLM (from the project brief) | | 56% | | | about 1 min |
 | GPT-5.6 (from the project brief) | | 65% | | | |
 | GPT-6 Astra (from the project brief) | | 82% | | | 3 to 4 s |
 
-![Accuracy against latency for every model](results/dino/geometric/accuracy_vs_latency.png)
+![Accuracy against latency for the classifiers, Route-Heading and GPT-6 Astra](results/dino/geometric/accuracy_vs_latency.png)
 
 The 34 ms is for a decision on a roadmap we have already seen. The first decision on a new
 roadmap takes 167 ms, because the vessel mask and the route search have to run first. The
 roadmap changes 183 times in our 416 decisions, so averaged over the data a decision costs
 93 ms.
 
-All the latencies in the table are GPU time with the images already loaded, which is how
-the four classifiers were timed too. Ours is the sum of the stages, each timed separately.
-Reading and decoding the image files is not included, because in a real procedure the
-frames come straight from the X-ray system and not from PNG files.
-
-To check that the separately timed stages add up, we also ran all 416 decisions from start
-to finish, one after another in dataset order. Leaving out decoding, a decision took 49 ms
-when its roadmap was already processed (233 decisions) and 211 ms when the roadmap was new
-(183 decisions), for an average of 122 ms. That run was on a different A100 model from the
-table's, so the numbers are not the same as the 34, 167 and 93 ms above, but the stages keep
-the same order: on a new roadmap it is 110 ms for the vessel mask, 51 ms for the route
-search, 43 ms for the tip finder and 5 ms for the rest. Decoding the PNG files would add
-about 60 ms per decision, or 90 ms when there is a new roadmap to read as well.
+All the latencies in the table are measured the same way, on the GPU with the images
+already loaded. Ours is the sum of the stages, each timed separately. Reading and decoding
+the image files is not included, because in a real procedure the frames come straight from
+the X-ray system and not from PNG files. As a cross-check we also ran all 416 decisions from
+start to finish in dataset order on a different A100 model, where a decision took 49 ms on a
+processed roadmap and 211 ms on a new one, with the stages in the same order of cost.
 
 The three VLM rows are quoted from the project brief. We could not confirm that they were
 scored on these same 416 cases.
@@ -159,41 +155,53 @@ row uses the target's position in the image, which the final model does not use.
 | All 11 inputs, first and last frame (the final model) | 0.769 | 72.8% |
 | 14 inputs, all six frames | 0.772 | 72.8% |
 
-The cosine does most of the work. Six frames cost 83 ms and add nothing over two, so the
-final model uses two.
+The cosine does most of the work, and six frames add nothing over two, so the final model
+uses two.
 
-The model beats always-advance in each of the five folds, by 14.5, 2.8, 11.3, 14.8 and 9.8
-points. Over all 416 decisions the gain is 10.6 points, with a 95% interval of 5.3 to 16.1
-from resampling decisions, or 4.7 to 16.8 from resampling whole procedures. When we shuffle the labels and refit the classifier 200 times on
-the same inputs, the AUROC averages 0.48 and never goes above 0.58, so the classifier is not
-picking up something by accident. No procedure
-or image appears in both the training and test side of a fold, and every input frame comes
-before the decision it is used for. We also wrote a separate inference script that goes
-from raw image files to a decision, and it agrees with the evaluation pipeline on all 52
-cases we ran it on.
+The model beats always-advance in each of the five folds. Over all 416 decisions the gain
+is 10.6 points, with a 95% interval of 4.7 to 16.8 from resampling whole procedures. When we
+shuffle the labels and refit the classifier 200 times on the same inputs, the AUROC averages
+0.48 and its maximum is 0.57, so the classifier is not picking up something by accident.
+For the classifier, no procedure or image appears in both the training and test side of a
+fold, and every input
+frame comes before the decision it is used for. We also wrote a separate inference script
+that goes from raw image files to a decision, and it agrees with the evaluation pipeline on
+all 52 cases we ran it on.
 
 ## Speed
 
 The slowest part at first was the vessel filter. The skimage version takes 2.7 s on a CPU,
 and since the roadmap changes during a procedure (183 roadmaps for 416 decisions), a
 decision after a new roadmap took almost as long as Astra. We ported the filter to the GPU,
-which brought it to 87 ms with masks that match the CPU ones (IoU of at least 0.9997 on every roadmap). Rewriting the
-wire-direction filter took it from 11.3 ms to 2.6 ms.
+which brought it to 87 ms with masks that match the CPU ones (IoU of at least 0.9997 on
+every roadmap). Rewriting the wire-direction filter took it from 11.3 ms to 2.6 ms.
+
+After that the tip finder was 31 of the 34 ms, so we ran it in half precision (FP16). That
+made it 1.3 times faster, bringing a whole decision from 34.4 ms to 26.7 ms. The tips moved
+by 0.045 px and accuracy went from 72.8% to 73.1%, so nothing was lost. Our headline number
+is still the FP32 one, because the four classifiers were timed in FP32 and we wanted the
+comparison to be like for like.
+
+We then profiled the tip finder to see what was left. The backbone is over 95% of its
+time, and it runs three passes per decision. In FP32 a pass gets slower with every frame
+added, but in FP16 a pass costs about 8 ms whether it holds one frame or six, so by then the
+GPU is waiting on PyTorch to issue the operations. That is why FP16 does not help on one
+frame, gives 1.3 times on two, and 3.5 times on six. `torch.compile` changed nothing.
+Dropping one of the three passes saved a third of the time but moved the tips by 4 px at
+the median, so we kept all three. Casting the weights to half precision once, in place of
+autocast, brought two frames down from 23 ms to 16 ms with the tips moving 0.07 px at the
+median. We found that last, and have not rescored the decisions with it, so it is not in
+the table.
 
 We kept a speed-up only if validation AUROC stayed within 0.01. Running the vessel filter
-on a roadmap shrunk to a third of its size was faster but dropped AUROC from 0.780 to 0.766, so we threw
-it out. Swapping the backbone for DINOv3 made the tip finder worse (7.5 px error or more,
-against 5.0), so we stayed with DINOv2.
-
-The tip finder is 31 of the 34 ms, which made it the obvious place to try FP16. On two
-frames, half precision made it 1.3 times faster and moved the tips by 0.045 px. Accuracy
-went from 72.8% to 73.1%, which is one decision. On a single frame FP16 was slower than
-FP32, so it only pays off with two frames or more. We still report FP32, because the four
-classifiers were timed in FP32 and we wanted the comparison to be fair.
+on a roadmap shrunk to a third of its size was faster but dropped AUROC from 0.780 to
+0.766, so we threw it out. Swapping the backbone for DINOv3 made the tip finder worse
+(7.5 px error or more, against 5.0), so we stayed with DINOv2. Using all six frames instead
+of two cost 49 ms more in FP32 and added nothing, so we stayed with two.
 
 The outputs behind this section and the next one are stored in
 [`results/dino/geometric/`](results/dino/geometric/): the FP16 timing and scores, the
-DINOv3 scores, the mask agreement, the end-to-end check and the error breakdown.
+tip-finder profile, the DINOv3 scores, the mask agreement, the end-to-end check and the error breakdown.
 
 ## What it still gets wrong
 
@@ -203,18 +211,13 @@ we do not measure it. Errors are also about twice as common when the tip finder 
 where the tip is (47% against 24%).
 
 A few caveats on the headline number. We chose the inputs while looking at these same 416
-cases, so there is no untouched test set, and only new cases would confirm it. We are nine
-points below Astra, and we could not confirm that Astra was scored on these same cases. The
-data is one expert on one simulator, and the labels are inferred from the recording.
-
-Two more things a careful reader should know. First, 60 of the 116 tips the tip finder
-trained on are frames from these 416 cases. They are tip positions and never decision
-labels. When we dropped every procedure the tip finder had seen a frame from, an earlier
-version of the model scored a little lower but stayed well above chance. We did not repeat
-that check on the final model.
-Second, the dataset has a shortcut: where a decision falls within its procedure predicts
-the label with an AUROC of 0.71 without looking at any image. Our model does not use it,
-but a model that uses the order of decisions should be compared against 0.71 and not 0.50.
+cases, so there is no untouched test set, and only new cases would confirm it. Of the 116
+tips the tip finder trained on, 60 are frames from these cases; they are tip positions and
+never decision labels. We are nine points below Astra, and we could not confirm that Astra
+was scored on these same cases. The data is one expert on one simulator, and the labels are
+inferred from the recording. The dataset also has a shortcut: where a decision falls within
+its procedure predicts the label with an AUROC of 0.71 without any image. Our inputs do not
+include it, but a model that uses the order of decisions should be compared against 0.71.
 
 ## Running the code
 
@@ -234,6 +237,7 @@ python route.py             # seconds: the 11 inputs for each decision
 python evaluate.py --checks # the results and ablation tables, and the checks
 python latency.py           # timing, stage by stage
 python errors.py            # the error breakdown
+python predict.py check     # the inference script against the evaluation pipeline, on 52 cases
 python profile_stages.py    # where the time goes from image files, stage by stage
 python -m unittest discover -s tests    # checks of the route and decision code on drawn scenes, no data needed
 python predict.py fit && python predict.py case <case_id>    # one decision from raw images

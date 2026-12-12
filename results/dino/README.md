@@ -76,5 +76,6 @@ it is per case.
 | `tip_finder_validation.json` | Tip position error for DINOv2 and both DINOv3 variants (`locator.py train`) |
 | `roadmap_masks.txt` | Agreement of the GPU vessel masks with the CPU ones (`roadmap.py`) |
 | `predict_check.txt` | The inference script against the evaluation pipeline on 52 cases (`predict.py check`) |
+| `tip_finder_profile.txt` | Where the tip finder's time goes per pass, in FP32 and FP16, and the speed-ups we tried on it |
 | `end_to_end_profile.txt` | All 416 decisions run start to finish from image files, timed by stage (`profile_stages.py`) |
 | `accuracy_vs_latency.svg`, `.png` | The comparison plot (`plot.py`) |

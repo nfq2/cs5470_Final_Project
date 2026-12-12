@@ -54,7 +54,7 @@ labels. On the 35 freshly clicked cases, from recordings it never saw, the media
 
 ```bash
 salloc --nodes 1 --qos shared_interactive --time 00:30:00 --constraint "gpu&hbm40g" --gpus 1 -c 32 --account m4999
-cd ~/cs5470_Final_Project/dino/geometric
+cd dino/geometric
 module load pytorch/2.8.0 && export HF_HOME=$PSCRATCH/huggingface OMP_NUM_THREADS=1
 
 python locator.py train        # ~1 min: heads.pt, validation error on the held-out clicks
