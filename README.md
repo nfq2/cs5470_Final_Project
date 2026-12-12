@@ -93,9 +93,9 @@ roadmap takes 167 ms, because the vessel mask and the route search have to run f
 roadmap changes 183 times in our 416 decisions, so averaged over the data a decision costs
 93 ms.
 
-Every latency in the table is GPU time with the images already loaded, and ours is the sum
-of the stages, each timed separately. Run start to finish over all 416 decisions, a
-decision measured 49 ms on a processed roadmap and 211 ms on a new one.
+The four baselines were timed with inputs already on the GPU. Route-Heading’s estimates
+include both CPU and GPU stages. In a separate timing run, the median was **49 ms with a
+cached roadmap** and **211 ms with a new roadmap**, excluding PNG decoding.
 
 ## How we ended up with this approach
 
@@ -234,10 +234,11 @@ python route.py             # seconds: the 11 inputs for each decision
 python evaluate.py --checks # the results and ablation tables, and the checks
 python latency.py           # timing, stage by stage
 python errors.py            # the error breakdown
-python predict.py check     # the inference script against the evaluation pipeline, on 52 cases
 python profile_stages.py    # where the time goes from image files, stage by stage
 python -m unittest discover -s tests    # checks of the route and decision code on drawn scenes, no data needed
-python predict.py fit && python predict.py case <case_id>    # one decision from raw images
+python predict.py fit       # fit classifier.json from the cached features
+python predict.py check     # compare inference with the cached features on 52 cases
+python predict.py case <case_id>    # one decision from raw images
 ```
 
 The trained weights come from the private data, so they are in our course submission, in
@@ -249,7 +250,14 @@ the work folder on Perlmutter. To use them, copy them there from `dino/geometric
 mkdir -p $PSCRATCH/finalproject/dino/geometric && cp ../../weights/heads.pt ../../weights/classifier.json $PSCRATCH/finalproject/dino/geometric/
 ```
 
-Without them, `locator.py train` rebuilds the tip finder in about a minute.
+With the submitted weights in place, run `python predict.py case <case_id>` after dataset
+setup and GPU allocation. To run `python predict.py check` with those weights, first generate
+the cached features with `python locator.py locate`, `python roadmap.py`, and `python route.py`,
+in that order.
+
+To rebuild `heads.pt`, `python locator.py train` needs the team's private training and
+validation click files and the advisor's labeled frames in addition to the base dataset.
+See the [Route-Heading setup instructions](dino/geometric/README.md#run) for their locations.
 
 ## What's in each folder
 
