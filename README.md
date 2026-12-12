@@ -25,13 +25,13 @@ leads from the tip to the target.
 
 1. To find the tip, we run the first and last X-ray frame through a frozen DINOv2 ViT-S and
    two small layers that we trained on 116 hand-marked tips. The layers output a heatmap
-   over the image, and the center of its hot spot is the tip. A second pass on a zoomed-in
-   crop sharpens the position.
+   over the image, and the center of its hot spot is the tip. Two more passes on a
+   zoomed-in crop sharpen the position.
 2. To find the vessels, we run a Frangi filter on the roadmap. It is a classical filter
    that lights up tube-shaped structures, and it needs no training.
 3. To find the route, we run Dijkstra's algorithm outward from the target over a grid of
-   3 by 3 pixel cells. A step onto a vessel pixel costs 1 and a step off the vessels costs 30, so the
-   cheapest path from the tip to the target stays inside the vessels and only jumps small
+   3 by 3 pixel cells. A step onto a vessel costs 1 and a step off the vessels costs 30, so
+   the cheapest path from the tip to the target stays inside the vessels and only jumps small
    gaps in the mask.
 4. To get the wire's direction, we run the same Frangi filter at a smaller scale on a crop
    around the tip, which picks out the last stretch of wire behind it.
@@ -184,9 +184,9 @@ comparison to be like for like.
 
 We then profiled the tip finder to see what was left. The backbone is over 95% of its
 time, and it runs three passes per decision. In FP32 a pass gets slower with every frame
-added, but in FP16 a pass costs about 8 ms whether it holds one frame or six, so by then the
-GPU is waiting on PyTorch to issue the operations. That is why FP16 does not help on one
-frame, gives 1.3 times on two, and 3.5 times on six. `torch.compile` changed nothing.
+added. In FP16 a pass costs about 8 ms whether it holds one frame or six, which means the
+GPU is no longer the slow part and the time is going to PyTorch's own overhead. That is why
+FP16 does not help on one frame, gives 1.3 times on two, and 3.5 times on six. `torch.compile` changed nothing.
 Dropping one of the three passes saved a third of the time but moved the tips by 4 px at
 the median, so we kept all three. Casting the weights to half precision once, in place of
 autocast, brought two frames down from 23 ms to 16 ms with the tips moving 0.07 px at the
